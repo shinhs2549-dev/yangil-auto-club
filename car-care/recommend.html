@@ -40,7 +40,7 @@
   label.t{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
   .req{color:var(--accent);margin-left:2px}
   .opt{color:var(--sub);font-weight:400;font-size:12px;margin-left:4px}
-  input[type=text],select,textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;transition:border-color .15s}
+  input[type=text],input[type=password],select,textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;transition:border-color .15s}
   input:focus,select:focus,textarea:focus{border-color:var(--accent)}
   textarea{min-height:80px;resize:vertical}
   .hint{font-size:12px;color:var(--sub);margin-top:5px}
@@ -61,6 +61,14 @@
   .req-box{display:none;background:var(--accent-soft);border-radius:12px;padding:14px 16px;font-size:13.5px;margin-top:4px}
   .req-box b{color:var(--accent)}
   .req-box div{margin-top:3px}
+  .lock{max-width:420px;margin:0 auto 14px;text-align:center;padding:30px 22px}
+  .lock-ic{font-size:34px;margin-bottom:6px}
+  .lock h2{justify-content:center;font-size:19px;margin-bottom:8px}
+  .lock p{font-size:13.5px;color:var(--sub);margin:0 0 16px}
+  .lock form{display:flex;gap:8px}
+  .lock input{flex:1;min-width:0}
+  .lock .msg{text-align:center}
+  .linkbtn{border:0;background:none;padding:0;font:inherit;font-size:12px;color:var(--sub);text-decoration:underline;cursor:pointer}
   .rv-note{border:1.5px solid var(--accent);border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:8px}
   .rv-note b{color:var(--accent)}
   .rv-note div{margin-top:4px;white-space:pre-wrap}
@@ -195,7 +203,18 @@
 <main>
 <div class="wrap">
 
-<div id="formView">
+<section class="card lock" id="lockView">
+  <div class="lock-ic">🔒</div>
+  <h2 id="lockTitle">동아리 전용 페이지</h2>
+  <p id="lockDesc">선생님들 차량 정보가 담겨 있어 자동차 동아리 암호가 필요해요. 이 기기에서 한 번만 입력하면 됩니다.</p>
+  <form id="lockForm" autocomplete="off">
+    <input type="password" id="lockKey" placeholder="암호 입력" autocomplete="current-password">
+    <button type="submit" class="btn accent" id="lockBtn">들어가기</button>
+  </form>
+  <div class="msg" id="lockMsg"></div>
+</section>
+
+<div id="formView" style="display:none">
 
   <section class="card">
     <h2><span class="n">1</span>접수 정보</h2>
@@ -275,7 +294,7 @@
     <button type="button" class="btn ghost" id="previewBtn">추천서 미리보기</button>
     <button type="button" class="btn accent" id="submitBtn">제출하기</button>
   </div>
-  <div class="saved" id="savedNote">작성 내용은 이 기기에 자동으로 임시 저장됩니다.</div>
+  <div class="saved" id="savedNote">작성 내용은 이 기기에 자동으로 임시 저장됩니다. · <button type="button" class="linkbtn" id="logoutBtn">이 기기에서 잠그기</button></div>
 </div>
 
 <div id="docView">
@@ -868,7 +887,8 @@ async function loadList(){
   if (SCRIPT_URL.startsWith('PASTE')){ $('pick').innerHTML = '<option value="">저장 주소 미설정</option>'; return; }
   $('pick').innerHTML = '<option value="">목록 불러오는 중…</option>';
   try {
-    const data = await (await fetch(SCRIPT_URL + '?list=1')).json();
+    const data = await api('list=1');
+    if (!data) return;
     LIST = data.list || [];
     renderList();
   } catch(e){
@@ -912,12 +932,13 @@ async function loadRec(){
   const btn = $('loadBtn'); btn.disabled = true; btn.textContent = '불러오는 중…';
   $('loadMsg').style.display = 'none';
   let data = null, failed = false;
-  try { data = await (await fetch(SCRIPT_URL + '?id=' + encodeURIComponent(id))).json(); }
+  try { data = await api('id=' + encodeURIComponent(id)); if (!data) failed = 'auth'; }
   catch(e){ failed = true; }
   btn.disabled = false; btn.textContent = '불러오기';
   const cur = $('rid').value.trim().toUpperCase();
   $('pick').value = LIST.some(x => x.id === cur) ? cur : '';
   if (cur !== id) return;                                     // 그 사이 다른 건을 고른 경우
+  if (failed === 'auth') return;
   if (failed) return msg($('loadMsg'), '불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
   if (!data || !data.ok) return msg($('loadMsg'), '해당 접수번호를 찾지 못했어요. 번호를 다시 확인해 주세요.');
 
@@ -1000,7 +1021,8 @@ function validate(d){
 async function confirmSaved(d){
   for (let i = 0; i < 2; i++){
     try {
-      const data = await (await fetch(SCRIPT_URL + '?id=' + encodeURIComponent(d.id) + '&t=' + Date.now())).json();
+      const data = await api('id=' + encodeURIComponent(d.id) + '&t=' + Date.now());
+      if (!data) return 'auth';
       if (data && data.rec && data.rec.savedAt === d.savedAt) return 'ok';
       if (i) return 'missing';
     } catch(e){ if (i) return 'unknown'; }
@@ -1021,7 +1043,7 @@ $('submitBtn').addEventListener('click', async () => {
   let state = 'failed';
   try {
     await fetch(SCRIPT_URL, { method:'POST', mode:'no-cors',
-      headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(d) });
+      headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({}, d, { key: KEY })) });
     state = await confirmSaved(d);
   } catch(e){}
   btn.disabled = false; btn.textContent = REVIEW ? '검토 저장' : '제출하기';
@@ -1033,6 +1055,7 @@ $('submitBtn').addEventListener('click', async () => {
     return msg($('saveMsg'), REVIEW ? '검토 내용이 저장되었어요.' : '제출되었어요. 지도교사 검토 후 선생님께 전달됩니다.', true);
   }
   saveLocal();
+  if (state === 'auth') return;
   if (state === 'missing') return msg($('saveMsg'), '저장이 확인되지 않았어요. 잠시 후 다시 제출해 주세요. 작성한 내용은 이 기기에 그대로 남아 있어요.');
   if (state === 'unknown') return msg($('saveMsg'), '전송은 했지만 저장됐는지 확인하지 못했어요. ↻로 목록을 새로고침해 상태를 확인해 주세요.');
   msg($('saveMsg'), '저장에 실패했어요. 인터넷 연결을 확인한 뒤 다시 제출해 주세요. 작성한 내용은 이 기기에 남아 있어요.');
@@ -1161,7 +1184,54 @@ if (REVIEW){
 } else {
   addItem();
 }
-loadList();
+
+/* ---- 암호 ---- */
+const KEY_STORE = 'carcare-key';
+let KEY = '';
+try { KEY = localStorage.getItem(KEY_STORE) || ''; } catch(e){}
+// 서버 호출 (암호 포함). 암호가 틀리면 잠금 화면으로 돌아가고 null을 돌려줌
+async function api(qs){
+  const data = await (await fetch(SCRIPT_URL + '?' + qs + '&key=' + encodeURIComponent(KEY))).json();
+  if (data && data.auth === false){ lock('암호가 바뀌었거나 맞지 않아요. 다시 입력해 주세요.'); return null; }
+  return data;
+}
+function lock(text){
+  KEY = '';
+  try { localStorage.removeItem(KEY_STORE); } catch(e){}
+  $('formView').style.display = 'none'; $('docView').style.display = 'none';
+  $('lockView').style.display = 'block';
+  $('lockKey').value = '';
+  if (text) msg($('lockMsg'), text); else $('lockMsg').style.display = 'none';
+}
+async function unlock(key, quiet){
+  const btn = $('lockBtn'); btn.disabled = true; btn.textContent = '확인 중…';
+  let data = null;
+  try { data = await (await fetch(SCRIPT_URL + '?auth=1&key=' + encodeURIComponent(key))).json(); }
+  catch(e){ data = 'error'; }
+  btn.disabled = false; btn.textContent = '들어가기';
+  if (data === 'error') return lock(quiet ? '' : '서버에 연결하지 못했어요. 인터넷 연결을 확인하거나, 지도교사에게 서버 배포 상태를 확인해 달라고 해 주세요.');
+  if (!data || !data.ok) return lock(quiet ? '' : '암호가 맞지 않아요.');
+  if (REVIEW && data.role !== 'teacher') return lock('검토 모드는 지도교사 암호가 필요해요.');
+  KEY = key;
+  try { localStorage.setItem(KEY_STORE, key); } catch(e){}
+  $('lockView').style.display = 'none';
+  $('formView').style.display = 'block';
+  loadList();
+}
+$('lockForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const k = $('lockKey').value.trim();
+  if (!k) return msg($('lockMsg'), '암호를 입력해 주세요.');
+  unlock(k);
+});
+$('logoutBtn').addEventListener('click', () => { if (confirm('이 기기에서 잠글까요? 다음에 열 때 암호를 다시 입력해야 해요.')) lock(); });
+if (REVIEW){
+  $('lockTitle').textContent = '지도교사 검토';
+  $('lockDesc').textContent = '검토 모드는 지도교사 암호가 필요해요.';
+}
+if (SCRIPT_URL.startsWith('PASTE')){ $('lockView').style.display = 'none'; $('formView').style.display = 'block'; loadList(); }
+else if (KEY) unlock(KEY, true);
+else lock();
 </script>
 </body>
 </html>

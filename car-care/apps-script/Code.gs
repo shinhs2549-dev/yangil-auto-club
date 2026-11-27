@@ -21,7 +21,9 @@ const REC_HEADERS = [
 const STATUS = ['접수', '학생 배정', '추천서 작성중', '검토중', '전달 완료'];
 
 /* 텔레그램 알림 — 토큰·채팅방 ID는 코드에 쓰지 말고
-   [프로젝트 설정 ⚙️ > 스크립트 속성]에 TELEGRAM_TOKEN, TELEGRAM_CHAT_ID로 저장 */
+   [프로젝트 설정 ⚙️ > 스크립트 속성]에 TELEGRAM_TOKEN, TELEGRAM_CHAT_ID로 저장
+   추천서 페이지 암호 — 같은 곳에 STUDENT_PASS(동아리 학생용), TEACHER_PASS(지도교사용)로 저장
+   (이 파일은 GitHub에 공개되어 있으니 암호를 코드에 적지 마세요) */
 const RECOMMEND_URL = 'https://shinhs2549-dev.github.io/yangil-auto-club/car-care/recommend.html';
 
 /* ================= 요청 처리 ================= */
@@ -31,7 +33,13 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     const d = JSON.parse(e.postData.contents);
-    if (d.type === 'rec') saveRec_(d);
+    if (d.type === 'rec') {
+      // 추천서는 동아리 암호가 있어야 저장, 검토는 지도교사 암호만
+      const role = roleOf_(d.key);
+      delete d.key;
+      if (!role || (d.mode === 'review' && role !== 'teacher')) return json_({ ok: false, auth: false });
+      saveRec_(d);
+    }
     else saveRequest_(d);
     return json_({ ok: true, id: d.id });
   } catch (err) {
@@ -42,19 +50,41 @@ function doPost(e) {
 }
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.list) return json_({ ok: true, list: listRequests_() });
-  const id = e && e.parameter && String(e.parameter.id || '').trim().toUpperCase();
-  if (!id) return ContentService.createTextOutput('차량 케어 서버 작동 중');
+  const q = (e && e.parameter) || {};
+  // 신청 페이지용: 접수됐는지 여부만 알려줌 (내용은 보내지 않음)
+  if (q.check) return json_({ ok: true, exists: rowOf_(getSheet_(), String(q.check).trim().toUpperCase()) > 0 });
+  if (!(q.auth || q.list || q.id)) return ContentService.createTextOutput('차량 케어 서버 작동 중');
+  // 이 아래는 동아리 암호가 있어야 볼 수 있음
+  const role = roleOf_(q.key);
+  if (!role) return json_({ ok: false, auth: false });
+  if (q.auth) return json_({ ok: true, role: role });
+  if (q.list) return json_({ ok: true, list: listRequests_() });
+  const id = String(q.id || '').trim().toUpperCase();
   const request = findRequest_(id);
   const rec = findRec_(id);
   return json_({ ok: !!(request || rec), request: request, rec: rec });
+}
+
+/** 암호 확인 → 'teacher' / 'student' / '' */
+function roleOf_(key) {
+  const k = String(key || '').trim();
+  if (!k) return '';
+  const p = PropertiesService.getScriptProperties();
+  const teacher = String(p.getProperty('TEACHER_PASS') || '').trim();
+  const student = String(p.getProperty('STUDENT_PASS') || '').trim();
+  if (teacher && k === teacher) return 'teacher';
+  if (student && k === student) return 'student';
+  return '';
 }
 
 /** 처음 한 번 실행해서 시트와 권한을 준비 */
 function setup() {
   getSheet_();
   getRecSheet_();
-  SpreadsheetApp.getActive().toast('신청·추천서 시트 준비 완료');
+  const p = PropertiesService.getScriptProperties();
+  const miss = ['STUDENT_PASS', 'TEACHER_PASS'].filter(k => !String(p.getProperty(k) || '').trim());
+  if (miss.length) console.log('스크립트 속성에 암호를 넣어 주세요: ' + miss.join(', '));
+  SpreadsheetApp.getActive().toast(miss.length ? '시트 준비 완료 · 암호 미설정: ' + miss.join(', ') : '신청·추천서 시트 준비 완료');
 }
 
 /* ================= 신청 ================= */
