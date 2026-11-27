@@ -528,6 +528,25 @@ function parseTire(str){
   return m ? { w: m[1], a: m[2], r: m[3] } : {};
 }
 const tireStr = t => t && t.w && t.a && t.r ? `${t.w}/${t.a} R${t.r}` : '';
+// 제조 주차(예: 2321 = 2021년 23주) → 사용 기간
+function tireAge(dot){
+  const m = String(dot || '').match(/^(\d{2})(\d{2})$/);
+  if (!m) return null;
+  const wk = Number(m[1]), yr = 2000 + Number(m[2]);
+  const now = new Date();
+  if (wk < 1 || wk > 53 || yr > now.getFullYear()) return null;
+  const made = new Date(yr, 0, 1 + (wk - 1) * 7);
+  const years = (now - made) / (365.25 * 24 * 3600 * 1000);
+  if (years < -0.1) return null;
+  return { years, text: `${yr}년 ${wk}주 생산 · 약 ${years < 1 ? '1년 미만' : Math.floor(years) + '년'} 사용` };
+}
+// 겨울철 썸머 타이어, 오래된 타이어 안내
+function tireWarn(c){
+  const out = [], mo = new Date().getMonth() + 1, a = tireAge(c && c.dot);
+  if (c && c.type === '썸머' && (mo >= 11 || mo <= 3)) out.push('❄️ 썸머 타이어는 기온이 7℃ 아래로 내려가면 고무가 딱딱해져 접지력이 크게 떨어져요. 겨울에는 사계절·윈터 타이어를 권장해요.');
+  if (a && a.years >= 5) out.push(`⏳ 생산된 지 ${Math.floor(a.years)}년이 넘었어요. 홈이 남아 있어도 고무가 굳고 갈라질 수 있어 옆면 균열을 꼼꼼히 확인해 주세요.`);
+  return out;
+}
 function sizePicker(cls, t = {}, title = ''){
   const w = document.createElement('div');
   w.className = cls;
@@ -581,6 +600,35 @@ function tireBlock(d = {}){
   pos.innerHTML = '<label class="t">교체 위치<span class="req">*</span></label>' +
     '<select class="o-tpos"><option value="">선택</option><option>앞 (2개)</option><option>뒤 (2개)</option><option>앞·뒤 (4개)</option></select>';
   pos.querySelector('.o-tpos').value = d.tpos || '';
+  // 현재 끼워진 타이어 점검 결과
+  const c = d.tcur || {};
+  const cur = document.createElement('div'); cur.className = 'blk tcur';
+  cur.innerHTML = '<div class="blk-h"><b>현재 타이어 점검</b><span>지금 끼워진 타이어를 직접 보고 적어요 (선택)</span></div>' +
+    '<div class="row">' +
+      `<div class="f"><label class="t">타이어 종류</label><select class="o-tctype">${opts(['썸머','올시즌(사계절)','올웨더','윈터','모름'], c.type, '선택')}</select></div>` +
+      '<div class="f"><label class="t">제조 주차</label><input type="text" class="o-tcdot" inputmode="numeric" maxlength="4" placeholder="DOT 뒤 4자리 (예: 2321)">' +
+      '<div class="hint t-age"></div></div>' +
+    '</div><div class="row">' +
+      '<div class="f"><label class="t">남은 홈 깊이<span class="opt">mm · 선택</span></label><input type="text" class="o-tcdepth" inputmode="decimal" placeholder="예: 3.5"></div>' +
+      `<div class="f"><label class="t">마모 상태</label><select class="o-tcwear">${opts(['양호','교체 시기 가까움','교체 필요'], c.wear, '선택')}</select></div>` +
+    '</div>' +
+    '<div class="hint">제조 주차는 타이어 옆면 DOT 글자 끝의 네 자리예요(앞 2자리 주, 뒤 2자리 연도). 홈 깊이는 마모 한계선(1.6mm) 표시와 비교해 보세요.</div>' +
+    '<div class="note t-warn" style="display:none;margin:10px 0 0"></div>';
+  cur.querySelector('.o-tcdot').value = c.dot || '';
+  cur.querySelector('.o-tcdepth').value = c.depth || '';
+  const ageEl = cur.querySelector('.t-age'), warnEl = cur.querySelector('.t-warn');
+  const syncCur = () => {
+    const dot = cur.querySelector('.o-tcdot');
+    dot.value = digits(dot.value).slice(0, 4);
+    const a = tireAge(dot.value);
+    ageEl.textContent = a ? a.text : (dot.value.length === 4 ? '주차를 다시 확인해 주세요 (01~53주)' : '');
+    const w = tireWarn({ type: cur.querySelector('.o-tctype').value, dot: dot.value });
+    warnEl.style.display = w.length ? '' : 'none';
+    warnEl.innerHTML = w.map(esc).join('<br>');
+  };
+  cur.addEventListener('input', syncCur); cur.addEventListener('change', syncCur);
+  syncCur();
+
   const note = document.createElement('div'); note.className = 'note';
   note.textContent = '💡 타이어는 좌우를 같이 바꾸는 것이 좋습니다.';
 
@@ -591,7 +639,7 @@ function tireBlock(d = {}){
   const box = b.querySelector('.rows');
   ((d.tires && d.tires.length) ? d.tires : [{}, {}]).forEach(x => box.appendChild(tireRow(x)));
   b.querySelector('.addrow').addEventListener('click', () => { const r = tireRow(); box.appendChild(r); r.querySelector('select').focus(); });
-  w.append(size, pos, note, b);
+  w.append(size, cur, pos, note, b);
   return w;
 }
 function readTire(card){
@@ -603,6 +651,7 @@ function readTire(card){
     square,
     trear: square ? Object.assign({}, front) : readSize(card.querySelector('.t-rear')),
     tpos: v_(card, 'tpos'),
+    tcur: { type: v_(card, 'tctype'), dot: v_(card, 'tcdot'), depth: v_(card, 'tcdepth'), wear: v_(card, 'tcwear') },
     tires: [...card.querySelectorAll('.blk[data-key="tires"] .r')].map(r => ({
       brand: r.querySelector('.x-brand').value, name: r.querySelector('.x-name').value.trim(),
       type: r.querySelector('.x-type').value, price: digits(r.querySelector('.x-price').value)
@@ -819,7 +868,7 @@ function hasContent(d){
     (d.items || []).some(i => i.decision || i.spec || i.oem || i.alt || i.price || i.labor || i.source || i.note ||
       (i.oil && (i.oil.visc || i.oil.cap)) || i.pos || (i.oils || []).length || (i.ofilters || []).length ||
       (i.afilters || []).length || (i.pads || []).length || (i.rotor && i.rotor.act) || (i.rotors || []).length || i.dot || i.frange ||
-      (i.tires || []).length || i.tpos || (i.wipers || []).length || (i.cabins || []).length || (i.batteries || []).length || i.btype || i.bspec || (i.wsize && (i.wsize.drv || i.wsize.pas)) || (i.tsize && i.tsize.w && i.decision)));
+      (i.tires || []).length || i.tpos || (i.tcur && (i.tcur.type || i.tcur.dot || i.tcur.depth || i.tcur.wear)) || (i.wipers || []).length || (i.cabins || []).length || (i.batteries || []).length || i.btype || i.bspec || (i.wsize && (i.wsize.drv || i.wsize.pas)) || (i.tsize && i.tsize.w && i.decision)));
 }
 let t; document.addEventListener('input', e => {
   if (['pick','rid','hideDone'].includes(e.target.id)) return;
@@ -1120,7 +1169,15 @@ function renderDoc(d){
           const sq = it.square !== undefined ? it.square : (!it.trear || sameSize(it.tsize, it.trear));
           const size = sq ? `${dash(tireStr(it.tsize))} (스퀘어 세팅)`
                           : `앞 ${dash(tireStr(it.tsize))} &nbsp;/&nbsp; 뒤 ${dash(tireStr(it.trear))}`;
-          return `<div class="sub"><b>규격</b>${size}${it.tpos ? ` &nbsp;·&nbsp; <b>교체 위치</b>${esc(it.tpos)}` : ''}</div>` +
+          const c = it.tcur || {}, a = tireAge(c.dot), cp = [];
+          if (c.type) cp.push(`<b>종류</b>${esc(c.type)}`);
+          if (c.dot) cp.push(`<b>제조</b>${a ? esc(a.text) : 'DOT ' + esc(c.dot)}`);
+          if (c.depth) cp.push(`<b>홈 깊이</b>${esc(c.depth)}mm`);
+          if (c.wear) cp.push(`<b>마모</b>${esc(c.wear)}`);
+          const warn = tireWarn(c);
+          return (cp.length ? `<div class="sub"><b style="color:#f97316">현재 타이어 점검</b> ${cp.join(' &nbsp;·&nbsp; ')}</div>` : '') +
+            (warn.length ? `<div class="sub tipline" style="color:#b45309">${warn.map(esc).join('<br>')}</div>` : '') +
+            `<div class="sub"><b>규격</b>${size}${it.tpos ? ` &nbsp;·&nbsp; <b>교체 위치</b>${esc(it.tpos)}` : ''}</div>` +
             tireDoc(it.tires) + '<div class="sub tipline">※ 타이어는 좌우를 같이 바꾸는 것이 좋습니다.</div>';
         })()
       : k === 'fluid' ? `<div class="sub"><b>규격</b>${dash(it.dot)}${it.frange ? ` &nbsp;·&nbsp; <b>가격대</b>${esc(it.frange)}` : ''}</div>` : '';
@@ -1192,7 +1249,7 @@ try { KEY = localStorage.getItem(KEY_STORE) || ''; } catch(e){}
 // 서버 호출 (암호 포함). 암호가 틀리면 잠금 화면으로 돌아가고 null을 돌려줌
 async function api(qs){
   const data = await (await fetch(SCRIPT_URL + '?' + qs + '&key=' + encodeURIComponent(KEY))).json();
-  if (data && data.auth === false){ lock('암호가 바뀌었거나 맞지 않아요. 다시 입력해 주세요.'); return null; }
+  if (data && data.auth === false){ lock(data.locked ? '틀린 암호 시도가 많아 10분 동안 잠겼어요. 잠시 후 다시 입력해 주세요.' : '암호가 바뀌었거나 맞지 않아요. 다시 입력해 주세요.'); return null; }
   return data;
 }
 function lock(text){
@@ -1210,6 +1267,7 @@ async function unlock(key, quiet){
   catch(e){ data = 'error'; }
   btn.disabled = false; btn.textContent = '들어가기';
   if (data === 'error') return lock(quiet ? '' : '서버에 연결하지 못했어요. 인터넷 연결을 확인하거나, 지도교사에게 서버 배포 상태를 확인해 달라고 해 주세요.');
+  if (data && data.locked) return lock('틀린 암호 시도가 많아 10분 동안 잠겼어요. 잠시 후 다시 입력해 주세요.');
   if (!data || !data.ok) return lock(quiet ? '' : '암호가 맞지 않아요.');
   if (REVIEW && data.role !== 'teacher') return lock('검토 모드는 지도교사 암호가 필요해요.');
   KEY = key;

@@ -37,6 +37,7 @@ function doPost(e) {
       // 추천서는 동아리 암호가 있어야 저장, 검토는 지도교사 암호만
       const role = roleOf_(d.key);
       delete d.key;
+      if (role === 'locked') return json_({ ok: false, auth: false, locked: true });
       if (!role || (d.mode === 'review' && role !== 'teacher')) return json_({ ok: false, auth: false });
       saveRec_(d);
     }
@@ -56,6 +57,7 @@ function doGet(e) {
   if (!(q.auth || q.list || q.id)) return ContentService.createTextOutput('차량 케어 서버 작동 중');
   // 이 아래는 동아리 암호가 있어야 볼 수 있음
   const role = roleOf_(q.key);
+  if (role === 'locked') return json_({ ok: false, auth: false, locked: true });
   if (!role) return json_({ ok: false, auth: false });
   if (q.auth) return json_({ ok: true, role: role });
   if (q.list) return json_({ ok: true, list: listRequests_() });
@@ -65,15 +67,21 @@ function doGet(e) {
   return json_({ ok: !!(request || rec), request: request, rec: rec });
 }
 
-/** 암호 확인 → 'teacher' / 'student' / '' */
+/** 암호 확인 → 'teacher' / 'student' / '' / 'locked'
+ *  틀린 암호가 10분 안에 30번 넘게 들어오면 10분 동안 모두 잠금 (짧은 숫자 암호를 하나씩 맞춰 보는 것 방지) */
+const MAX_FAILS = 30, LOCK_SEC = 600;
 function roleOf_(key) {
   const k = String(key || '').trim();
   if (!k) return '';
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('authFails') || 0);
+  if (fails >= MAX_FAILS) return 'locked';
   const p = PropertiesService.getScriptProperties();
   const teacher = String(p.getProperty('TEACHER_PASS') || '').trim();
   const student = String(p.getProperty('STUDENT_PASS') || '').trim();
   if (teacher && k === teacher) return 'teacher';
   if (student && k === student) return 'student';
+  cache.put('authFails', String(fails + 1), LOCK_SEC);
   return '';
 }
 
