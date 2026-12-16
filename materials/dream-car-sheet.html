@@ -35,16 +35,18 @@
   .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
   button{font:700 15px 'Noto Sans KR',sans-serif;border:0;border-radius:10px;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--accent);color:#fff}
   button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-  #msg{font-size:13px;color:var(--sub);align-self:center}
+  .tgbtn{display:inline-flex;align-items:center;font:700 15px 'Noto Sans KR',sans-serif;border:1px solid var(--line);border-radius:10px;padding:12px 18px;min-height:44px;color:var(--ink);text-decoration:none}
+  .how{font-size:13px;color:var(--sub);margin:10px 0 0}
+  .pr{display:none;white-space:pre-wrap;border:1px solid #999;border-radius:4px;padding:6px 8px;min-height:42mm}
   @media print{
     @page{size:A4;margin:14mm}
     body{background:#fff;color:#000;font-size:12px}
     .wrap{padding:0;max-width:none}
-    a.back,.bar,.lead{display:none}
+    a.back,.bar,.lead,.how,textarea{display:none}
+    .pr{display:block}
     section{border:0;padding:0;margin:0 0 10px;break-inside:auto}
     .q{break-inside:avoid}
     input,textarea{border:1px solid #999;border-radius:4px}
-    textarea{min-height:42mm}
     td.ex,.q .ex,.desc{color:#555}
   }
 </style>
@@ -53,7 +55,7 @@
 <div class="wrap">
   <a class="back" href="../">← 자동차 동아리</a>
   <h1>나의 드림카 정보 수집 시트</h1>
-  <p class="lead">화면에서 바로 써도 되고, 인쇄해서 손으로 써도 된다. 화면에서 쓴 경우 맨 아래 "답 복사"를 눌러 선생님께 보낸다.</p>
+  <p class="lead">화면에서 다 쓴 뒤 맨 아래 "PDF로 저장"을 눌러 파일로 저장하고, 동아리 텔레그램 단톡방에 올린다.</p>
 
   <section>
     <h2>1. 기본 정보</h2>
@@ -66,10 +68,10 @@
     <p class="desc">이 부분이 발표의 중심이고, 생활기록부에 남는 내용이다. 질문 1, 6, 7은 필수, 질문 2~5 중에서는 2개 이상을 골라 답한다. 각 답은 3~5문장이면 충분하다.</p>
     <div id="qs"></div>
     <div class="bar">
-      <button id="copy" type="button">답 복사</button>
-      <button id="print" type="button" class="ghost">인쇄 · PDF 저장</button>
-      <span id="msg" role="status"></span>
+      <button id="print" type="button">PDF로 저장</button>
+      <a class="tgbtn" href="https://t.me/+biFUCNpFTVUwODc1" target="_blank" rel="noopener">텔레그램 단톡방 열기</a>
     </div>
+    <p class="how">인쇄 창이 열리면 대상(프린터)을 <b>PDF로 저장</b>으로 고른다. 아이폰은 인쇄 화면의 공유 버튼으로 PDF를 저장하거나 텔레그램에 바로 보낼 수 있다. 파일 이름은 학번·이름으로 자동으로 정해진다.</p>
   </section>
 </div>
 
@@ -99,16 +101,14 @@ const fields=[...document.querySelectorAll('input,textarea')];
 const KEY='dreamcar-sheet-v1';
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(saved[f.id])f.value=saved[f.id]})}catch(e){}
 document.addEventListener('input',()=>{try{const o={};fields.forEach(f=>{if(f.value)o[f.id]=f.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}});
-const msg=document.getElementById('msg');
-document.getElementById('copy').addEventListener('click',async()=>{
-  const lines=['[나의 드림카 정보 수집 시트]',''];
-  basic.forEach((b,i)=>lines.push(`${b[0]}: ${document.getElementById('b'+i).value.trim()}`));
-  lines.push('');
-  qs.forEach((q,i)=>{const v=document.getElementById('q'+i).value.trim();if(v)lines.push(`질문 ${i+1}. ${q[0]}`,v,'')});
-  try{await navigator.clipboard.writeText(lines.join('\n'));msg.textContent='복사했다. 메신저에 붙여넣어 선생님께 보낸다.'}
-  catch(e){msg.textContent='복사가 막혔다. 인쇄 · PDF 저장으로 내도 된다.'}
-});
-document.getElementById('print').addEventListener('click',()=>window.print());
+const prep=()=>{
+  document.querySelectorAll('textarea').forEach(t=>{let d=t.nextElementSibling;if(!d||!d.classList.contains('pr')){d=document.createElement('div');d.className='pr';t.after(d)}d.textContent=t.value});
+  const who=document.getElementById('b0').value.trim().replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,'_');
+  document.title='드림카시트'+(who?'_'+who:'');
+};
+addEventListener('beforeprint',prep);
+addEventListener('afterprint',()=>{document.title='나의 드림카 정보 수집 시트'});
+document.getElementById('print').addEventListener('click',()=>{prep();window.print()});
 }
 </script>
 </body>
