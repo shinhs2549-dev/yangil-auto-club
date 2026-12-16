@@ -61,7 +61,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.8</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.8.1</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -393,6 +393,8 @@ details.lbx summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .qck .qmap{width:100%;height:100%;max-height:none;background:transparent}
 .ckTabs button.hot{background:#e10600!important;color:#fff!important;animation:hotP 1s ease-in-out infinite alternate}@keyframes hotP{from{box-shadow:0 0 0 0 #e1060088}to{box-shadow:0 0 0 5px #e1060000}}
 #log li.imp{font-weight:700;background:#e1060012;border-left:3px solid #e10600;padding-left:6px}
+.fbBox{background:var(--pan2);border-radius:10px;padding:10px 12px;border-left:4px solid #2f7fe0}
+.fbBox input{min-height:40px;padding:6px 10px;font-size:16px;border:1px solid var(--line);border-radius:8px}
 .news{background:var(--pan2);border-radius:10px;padding:10px 12px;margin:0 0 12px;border-left:4px solid #e8b400}
 .news h3{margin:0 0 6px;font-size:15px}.news ul{margin:0;padding:0;list-style:none}.news li{display:flex;align-items:center;gap:6px;font-size:14px;padding:2px 0}
 .news li.mine{font-weight:700}.news .cbar{width:4px;height:14px;border-radius:2px;display:inline-block}.fmG{color:#16a34a}.fmB{color:#dc2626}
@@ -1933,7 +1935,7 @@ function renderModes(){
       <div class="row"><button class="pri" id="clGo">☁ 불러와서 이어하기 →</button></div></div>`:'';
   const resume=cres+(sv?`<div class="mc" style="grid-column:1/-1;border-color:var(--red)"><h3>💾 이어하기</h3><p><b>${sv.career?`R${sv.rnd} · `:''}${esc(sv.gp)} 그랑프리</b> · ${esc(sv.drv)} · <b>${esc(sv.stage)}</b>${sv.career?' · 시즌 모드':''}</p>
       <p class="sm mute">${new Date(sv.at).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})} 자동 저장 · 새 그랑프리를 시작하면 이 저장은 덮어써져요</p>
-      <div class="row"><button class="pri" id="svGo">이어서 하기 →</button><button id="svDel">저장 지우기</button></div></div>`:'')+'<p id="cloudSt" style="grid-column:1/-1;margin:0"></p>';
+      <div class="row"><button class="pri" id="svGo">이어서 하기 →</button><button id="svDel">저장 지우기</button></div></div>`:'')+'<div id="cloudSt" style="grid-column:1/-1;margin:0"></div>';
   $('#modes').innerHTML=`<h2>게임 모드</h2><div class="mrow">${resume}${card}
     <div class="mc"><h3>🗺 자유 모드</h3><p class="sm">원하는 그랑프리를 골라 한 주말만 달려요. 아래 목록에서 바로 시작하세요.</p><button id="fJump">그랑프리 목록으로 ↓</button></div></div>`;
   const cn=$('#cNew');cn.onclick=()=>{
@@ -3629,7 +3631,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame()
 // ---- ☁ 클라우드 세이브: claude.ai에서 열면 같은 계정의 어느 기기에서든 이어하기 ----
 var CLOUD=window.CLOUD||{db:null,uid:null,ready:false,busy:false,again:false,meta:null,last:0,lastSig:'',err:''};
 var CKEYS=['pitwall-save-v1','pitwall-career-v1','pitwall-season-v2','pitwall-rel-v1','pitwall-me','pitwall-snd','pitwall-hl','pitwall-radpop','pitwall-tauto'];
-function cDoc(k){return CLOUD.db.doc('data/users/'+CLOUD.uid+'/'+k);}
+function cDoc(k){return CLOUD.doc(k);}
+// 👉 깃허브(Firebase) 버전: Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 firebaseConfig 값을 여기에 넣으면 켜져요
+var FB_CONFIG=window.FB_CONFIG||null;
+const FB_VER='10.12.2';
+async function fbMods(){if(window.__FBMOCK)return window.__FBMOCK;
+  const [a,f]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore.js`)]);return {...a,...f};}
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function fbAcct(){try{return JSON.parse(localStorage.getItem('pitwall-fb'));}catch(e){return null;}}
+async function fbConnect(acct){
+  const m=await fbMods();CLOUD.fbm=m;CLOUD.fapp=CLOUD.fapp||m.initializeApp(FB_CONFIG,'pitwall');const fdb=CLOUD.fdb=CLOUD.fdb||m.getFirestore(CLOUD.fapp);
+  CLOUD.doc=k=>{const ref=m.doc(fdb,'pitwall',acct.hid,'files',k);return {get:async()=>{const sn=await m.getDoc(ref);return {exists:sn.exists(),data:()=>sn.data()};},set:o=>m.setDoc(ref,o)};};
+  CLOUD.kind='fb';CLOUD.nick=acct.nick;CLOUD.ready=true;await cloudAfterConnect();}
 async function gzB64(str){const b=await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();let bin='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin);}
 async function unB64(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
 function localSnap(){const o={};CKEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v;}catch(e){}});return o;}
@@ -3652,18 +3665,34 @@ async function cloudPull(){
     const snap=JSON.parse(await unB64(b));CKEYS.forEach(k=>{try{if(k in snap)localStorage.setItem(k,snap[k]);else localStorage.removeItem(k);}catch(e){}});
     CLOUD.lastSig='';return true;}catch(e){CLOUD.err='클라우드에서 불러오지 못했어요';cloudBadge();return false;}}
 function cloudBadge(){const el=document.getElementById('cloudSt');if(!el)return;
-  if(!CLOUD.ready){el.textContent='💾 이 기기에만 저장돼요 · claude.ai에 로그인해서 열면 어느 기기에서든 이어할 수 있어요';el.className='sm mute';return;}
-  el.className='sm';el.textContent=CLOUD.err||('☁ 클라우드 저장 켜짐 · 같은 claude.ai 계정이면 어느 기기에서든 이어하기'+(CLOUD.last?` · 마지막 저장 ${new Date(CLOUD.last).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`:''));}
+  const tm=CLOUD.last?` · 마지막 저장 ${new Date(CLOUD.last).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`:'';
+  if(CLOUD.ready&&CLOUD.kind=='fb'){el.className='sm cloudSt';el.innerHTML=`<span></span> <button class="sm" id="fbOut">로그아웃</button>`;el.firstChild.textContent=CLOUD.err||`☁ ${CLOUD.nick} 로그인됨 · 닉네임과 비밀번호만 알면 어느 기기에서든 이어하기${tm}`;$('#fbOut').onclick=fbLogout;return;}
+  if(CLOUD.ready){el.className='sm cloudSt';el.textContent=CLOUD.err||('☁ 클라우드 저장 켜짐 · 같은 claude.ai 계정이면 어느 기기에서든 이어하기'+tm);return;}
+  if(FB_CONFIG&&!(window.claude&&typeof window.claude.use=='function')){
+    el.className='cloudSt fbBox';
+    el.innerHTML=`<b>☁ 클라우드 저장 로그인</b><span class="sm mute"> — 다른 기기에서도 같은 닉네임·비밀번호를 넣으면 이어서 할 수 있어요</span>
+      <div class="row" style="margin-top:6px;flex-wrap:wrap"><input id="fbNick" maxlength="12" placeholder="닉네임" autocomplete="nickname" style="flex:1;min-width:110px"><input id="fbPin" inputmode="numeric" maxlength="6" placeholder="비밀번호(숫자 4~6)" type="password" autocomplete="current-password" style="flex:1;min-width:150px"><button class="pri" id="fbIn">로그인</button></div>
+      <p class="sm mute" style="margin:4px 0 0">처음이면 이 닉네임·비밀번호로 새로 만들어져요. 비밀번호를 잊으면 세이브를 찾을 수 없으니 꼭 기억해 두세요.</p><p class="sm" id="fbMsg" style="margin:2px 0 0;color:var(--red)">${esc(CLOUD.err||'')}</p>`;
+    $('#fbIn').onclick=async()=>{const b=$('#fbIn');b.disabled=true;b.textContent='연결 중…';const m=await fbLogin($('#fbNick').value,$('#fbPin').value);if(m){b.disabled=false;b.textContent='로그인';$('#fbMsg').textContent=m;}};
+    return;}
+  el.textContent='💾 이 기기에만 저장돼요 · claude.ai에 로그인해서 열면 어느 기기에서든 이어할 수 있어요';el.className='sm mute';}
+async function cloudAfterConnect(){
+  const ms=await cDoc('pw_meta').get();CLOUD.meta=ms.exists?{...ms.data()}:null;CLOUD.last=CLOUD.meta?CLOUD.meta.at:0;
+  const lv=loadSaveMeta(),la=lv?lv.at:0;
+  if(!CLOUD.meta||(!CLOUD.meta.hasSave&&lv)||(lv&&la>CLOUD.meta.at+3000))cloudPush(true);
+  if(!S)renderModes();cloudBadge();}
 async function cloudInit(){
-  if(!(window.claude&&typeof window.claude.use=='function')){cloudBadge();return;}
-  try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user){cloudBadge();return;}
-    const id=await user.id();if(!id){cloudBadge();return;}
-    CLOUD.db=db;CLOUD.uid=id;CLOUD.ready=true;
-    const ms=await cDoc('pw_meta').get();CLOUD.meta=ms.exists?{...ms.data()}:null;CLOUD.last=CLOUD.meta?CLOUD.meta.at:0;
-    const lv=loadSaveMeta(),la=lv?lv.at:0;
-    if(!CLOUD.meta||(!CLOUD.meta.hasSave&&lv)||(lv&&la>CLOUD.meta.at+3000))cloudPush(true);
-    if(!S)renderModes();cloudBadge();
-  }catch(e){CLOUD.ready=false;cloudBadge();}}
+  if(window.claude&&typeof window.claude.use=='function'){
+    try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+      if(db&&user){const id=await user.id();if(id){CLOUD.doc=k=>db.doc('data/users/'+id+'/'+k);CLOUD.kind='claude';CLOUD.ready=true;await cloudAfterConnect();return;}}
+    }catch(e){CLOUD.ready=false;}}
+  if(FB_CONFIG){const a=fbAcct();if(a&&a.hid){try{await fbConnect(a);}catch(e){CLOUD.ready=false;CLOUD.err='Firebase 연결 실패 — 인터넷 연결을 확인해 주세요';}}}
+  cloudBadge();}
+async function fbLogin(nick,pin){
+  nick=(nick||'').trim();if(nick.length<2||nick.length>12)return '닉네임은 2~12자로 정해 주세요';if(!/^\d{4,6}$/.test(pin||''))return '비밀번호는 숫자 4~6자리예요';
+  const hid=await sha256('pitwall|'+nick+'|'+pin),acct={nick,hid};
+  try{await fbConnect(acct);localStorage.setItem('pitwall-fb',JSON.stringify(acct));return '';}catch(e){CLOUD.ready=false;return 'Firebase에 연결하지 못했어요. 인터넷 연결을 확인해 주세요';}}
+function fbLogout(){try{localStorage.removeItem('pitwall-fb');}catch(e){}CLOUD.ready=false;CLOUD.meta=null;CLOUD.last=0;CLOUD.kind='';if(!S)renderModes();cloudBadge();}
 setTimeout(cloudInit,0);
 window.__cloud={push:n=>cloudPush(n),pull:()=>cloudPull(),st:()=>({ready:CLOUD.ready,meta:CLOUD.meta,err:CLOUD.err})};
 // ---------- 인물 카드 ----------

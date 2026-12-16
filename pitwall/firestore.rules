@@ -1,0 +1,14 @@
+rules_version = '2';
+// 피트월 매니저 클라우드 세이브 규칙
+// - 저장 위치 = 닉네임+비밀번호를 SHA-256으로 만든 64자리 값 → 둘 다 아는 사람만 열 수 있음
+// - 목록 조회(list)와 삭제는 막음 → 남의 세이브를 훑어볼 수 없음
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /pitwall/{hid}/files/{file} {
+      allow get, create, update: if hid.size() == 64
+        && hid.matches('^[0-9a-f]+$')
+        && file in ['pw_meta', 'pw_c0', 'pw_c1', 'pw_c2', 'pw_c3'];
+      allow list, delete: if false;
+    }
+  }
+}
