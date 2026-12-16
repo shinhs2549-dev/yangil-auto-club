@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나의 드림카 정보 수집 시트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--sub:#6b7280;--line:#e5e7eb;--accent:#f97316;--soft:#fff7ed}
+  @media (prefers-color-scheme: dark){:root{--bg:#0b0f17;--card:#131a26;--ink:#e5e7eb;--sub:#9ca3af;--line:#253045;--accent:#fb923c;--soft:#2a1a0e}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.6;word-break:keep-all;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:820px;margin:0 auto;padding:28px 16px 56px}
+  a.back{font-size:13px;color:var(--sub);text-decoration:none}
+  h1{font-size:28px;font-weight:900;letter-spacing:-.03em;margin:10px 0 6px}
+  .lead{color:var(--sub);font-size:14.5px;margin:0 0 22px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px}
+  h2{font-size:19px;margin:0 0 6px}
+  .desc{font-size:14px;color:var(--sub);margin:0 0 14px}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+  th{width:8.5em;font-weight:700;white-space:nowrap}
+  td.ex{color:var(--sub);font-size:13px;width:34%}
+  input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+  .q{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .q h3{font-size:16px;margin:0 0 4px}
+  .q h3 span{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
+  .req{background:var(--soft);color:var(--accent)}.opt{background:var(--line);color:var(--sub)}
+  .q p{margin:0 0 6px;font-size:14px}
+  .q .ex{font-size:13px;color:var(--sub);border-left:3px solid var(--line);padding-left:10px;margin:8px 0 10px}
+  textarea{min-height:120px;resize:vertical}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  button{font:700 15px 'Noto Sans KR',sans-serif;border:0;border-radius:10px;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--accent);color:#fff}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  #msg{font-size:13px;color:var(--sub);align-self:center}
+  @media print{
+    @page{size:A4;margin:14mm}
+    body{background:#fff;color:#000;font-size:12px}
+    .wrap{padding:0;max-width:none}
+    a.back,.bar,.lead{display:none}
+    section{border:0;padding:0;margin:0 0 10px;break-inside:auto}
+    .q{break-inside:avoid}
+    input,textarea{border:1px solid #999;border-radius:4px}
+    textarea{min-height:42mm}
+    td.ex,.q .ex,.desc{color:#555}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← 자동차 동아리</a>
+  <h1>나의 드림카 정보 수집 시트</h1>
+  <p class="lead">화면에서 바로 써도 되고, 인쇄해서 손으로 써도 된다. 화면에서 쓴 경우 맨 아래 "답 복사"를 눌러 선생님께 보낸다.</p>
+
+  <section>
+    <h2>1. 기본 정보</h2>
+    <p class="desc">차 이름은 세대와 연식까지 정확히 쓴다. 그래야 맞는 사진과 제원을 찾을 수 있다.</p>
+    <table id="basic"></table>
+  </section>
+
+  <section>
+    <h2>2. 왜 이 차인가</h2>
+    <p class="desc">이 부분이 발표의 중심이고, 생활기록부에 남는 내용이다. 질문 1, 6, 7은 필수, 질문 2~5 중에서는 2개 이상을 골라 답한다. 각 답은 3~5문장이면 충분하다.</p>
+    <div id="qs"></div>
+    <div class="bar">
+      <button id="copy" type="button">답 복사</button>
+      <button id="print" type="button" class="ghost">인쇄 · PDF 저장</button>
+      <span id="msg" role="status"></span>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const basic=[
+  ['학번 · 이름',''],
+  ['브랜드 · 모델','Mercedes-AMG GT R'],
+  ['세대 · 연식','C190, 2016년 전기형'],
+  ['엔진 · 트림','4.0리터 V8 트윈터보'],
+  ['대표 색상','그린 헬 마그노(무광 녹색)'],
+  ['국내 정식 출시','출시됨']
+];
+const qs=[
+  ['이 차를 처음 좋아하게 된 계기는?',1,'언제, 어디서, 무엇을 보거나 듣거나 타고 좋아하게 되었는지 장면이 보이게 쓴다.','GT S를 시승으로 3박 4일 탔는데 너무 만족스러웠다. 그 위에 GT R이 있었다.'],
+  ['이 차를 특별하게 만드는 기술 하나는?',0,'기술 이름, 그 기술이 어떻게 작동하는지, 이 차에서 어떤 효과를 내는지 순서로 쓴다. 엔진 배치, 구동 방식, 터보와 자연흡기, 하이브리드나 배터리, 공기역학, 서스펜션 등에서 고른다.','트랜스액슬. 변속기를 엔진 옆이 아니라 뒤 차축에 붙여 무게를 앞뒤로 나눴다. 그래서 앞뒤 무게 배분이 47.3 대 52.7이 되어 가속할 때 뒷바퀴가 땅을 잘 누른다.'],
+  ['이 차는 어떤 시대에 나왔고, 어떤 의미가 있나?',0,'출시 시기의 배경, 브랜드나 자동차 역사에서 이 차가 갖는 의미를 쓴다.','메르세데스가 F1에서 8연패를 하던 시기에, GT3 레이스카에서 쌓은 기술을 도로용으로 옮긴 차다.'],
+  ['전동화와 환경 규제 속에서 이 차는 어떤 위치인가?',0,'배출가스 규제, 전기차 전환, 안전 규제가 이 차나 다음 세대에 어떤 영향을 줬는지 쓴다. 전기차라면 내연기관 차와 무엇이 다른지 써도 된다.','신형 AMG GT는 같은 585마력인데 4륜과 2+2 좌석으로 바뀌며 415kg이 무거워졌다. 이런 가볍고 순수한 후륜 V8은 이제 나오기 어렵다.'],
+  ['아쉬운 점, 그리고 내가 다시 만든다면?',0,'이 차의 단점 하나와, 내가 설계자라면 무엇을 어떻게 바꿀지 이유와 함께 쓴다.','지붕이 열리지 않는다. 다시 만든다면 무게를 거의 늘리지 않는 탈착식 지붕을 넣겠다.'],
+  ['조사하면서 새로 알게 되었거나 생각이 바뀐 점은?',1,'조사 전과 후에 무엇이 달라졌는지 쓴다. 숫자 하나, 기술 하나라도 좋다.','빠른 차는 출력이 전부라고 생각했는데, 무게 배분과 무게중심이 코너링을 좌우한다는 것을 알게 되었다.'],
+  ['이 활동이 내 진로나 관심 분야와 어떻게 이어지나?',1,'자동차와 직접 관련이 없어도 된다. 디자인, 공학, 마케팅, 경영, 환경 정책, 데이터 등 내 관심사와 연결해 쓴다.','공기역학 장치를 조사하다가 공기 흐름을 계산하는 일에 관심이 생겨 기계공학과 진학을 생각하게 되었다.']
+];
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('basic').innerHTML='<tr><th>항목</th><th style="width:auto">내 답</th><th>예시</th></tr>'+basic.map((b,i)=>`<tr><th><label for="b${i}">${b[0]}</label></th><td><input id="b${i}" data-k="${esc(b[0])}"></td><td class="ex">${esc(b[1])}</td></tr>`).join('');
+document.getElementById('qs').innerHTML=qs.map((q,i)=>`<div class="q"><h3><label for="q${i}">질문 ${i+1}. ${q[0]}</label><span class="${q[1]?'req':'opt'}">${q[1]?'필수':'선택'}</span></h3><p>${q[2]}</p><p class="ex">예시: ${q[3]}</p><textarea id="q${i}"></textarea></div>`).join('');
+const fields=[...document.querySelectorAll('input,textarea')];
+const KEY='dreamcar-sheet-v1';
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(saved[f.id])f.value=saved[f.id]})}catch(e){}
+document.addEventListener('input',()=>{try{const o={};fields.forEach(f=>{if(f.value)o[f.id]=f.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}});
+const msg=document.getElementById('msg');
+document.getElementById('copy').addEventListener('click',async()=>{
+  const lines=['[나의 드림카 정보 수집 시트]',''];
+  basic.forEach((b,i)=>lines.push(`${b[0]}: ${document.getElementById('b'+i).value.trim()}`));
+  lines.push('');
+  qs.forEach((q,i)=>{const v=document.getElementById('q'+i).value.trim();if(v)lines.push(`질문 ${i+1}. ${q[0]}`,v,'')});
+  try{await navigator.clipboard.writeText(lines.join('\n'));msg.textContent='복사했다. 메신저에 붙여넣어 선생님께 보낸다.'}
+  catch(e){msg.textContent='복사가 막혔다. 인쇄 · PDF 저장으로 내도 된다.'}
+});
+document.getElementById('print').addEventListener('click',()=>window.print());
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMG GT R 드림카</title>
+<meta name="claude:search" content="Mercedes-AMG GT R를 소개하는 자동차 카탈로그 스타일의 발표 슬라이드. 방향키나 버튼으로 한 장씩 넘기며, 고화질 보도사진과 배기음 영상, 뉘르부르크링 랩타임 비교, 무게 배분과 설계 설명이 담겨 있다. 앞부분은 검은 화면의 야수 같은 분위기에서 뒤로 갈수록 흰 여백의 밸런스 분위기로 바뀐다. 드림카 발표, 자동차 프레젠테이션, 카탈로그 PPT.">
+<style>
+@font-face{font-family:'Pretendard Variable';src:url(fonts/pretendard-sub.woff2) format('woff2');font-weight:45 920;font-display:swap}
+@font-face{font-family:'Barlow Condensed';src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Barlow Condensed';src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:dark;--k:#0b0c0b;--w:#f2f2ee;--g:#86c84a;--gd:#3d7a1a;--mute:#9aa096;--en:'Barlow Condensed','Arial Narrow',sans-serif;--ko:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--k);overflow:hidden}
+body{font:400 clamp(15px,2.1vmin,26px)/1.6 var(--ko);color:#fff;word-break:keep-all;line-break:strict;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:700;line-height:1.08;text-wrap:balance;letter-spacing:-.01em}
+.en{font-family:var(--en);font-weight:600;letter-spacing:0}
+#deck{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#deck::-webkit-scrollbar{display:none}
+.s{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden}
+.d{background:var(--k);color:#fff}.l{background:var(--w);color:#111}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pad{position:absolute;inset:0;padding:clamp(20px,6vmin,90px) clamp(20px,6vw,110px)}
+.kick{font-size:.82em;color:var(--mute);margin-bottom:.8em}.l .kick{color:#6b6f68}
+.big{font-size:clamp(34px,7.4vmin,104px)}.mid{font-size:clamp(26px,5vmin,66px)}
+.lead{font-size:1.12em;max-width:32em;margin-top:.9em}
+.note{font-size:.72em;color:var(--mute);max-width:46em}.l .note{color:#6b6f68}
+.on .rise{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}.on .rise.r2{animation-delay:.15s}.on .rise.r3{animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="deck">
+
+<!-- 1 Cover -->
+<style>
+.cover .bg{object-position:50% 60%}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 50%,rgba(0,0,0,.85) 100%)}
+.cover .pad{z-index:1;display:flex;flex-direction:column;justify-content:space-between}
+.cover h1{font-family:var(--en);font-weight:700;font-size:clamp(48px,11vmin,170px);line-height:.92;letter-spacing:0}
+.cover .row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.lap{text-align:right}.lap b{display:block;font-family:var(--en);font-weight:700;font-size:clamp(48px,12vmin,180px);line-height:.9;color:var(--g)}
+.lap span{font-size:.85em}.lap small{display:block;font-size:.72em;color:#cfd3cb}
+</style>
+<section class="s d cover" aria-label="표지">
+  <img class="bg" src="img/cover.jpg" alt="뉘르부르크링을 달리는 그린 헬 마그노 색상의 AMG GT R">
+  <div class="pad">
+    <div class="kick rise" style="color:#e6e9e3">자동차 동아리 · 나의 드림카 · 이인승</div>
+    <div class="row">
+      <h1 class="rise r2">Beast of the<br>Green Hell.</h1>
+      <div class="lap rise r3"><b>7:10.92</b><span>뉘르부르크링 노르트슐라이페 한 바퀴</span><small>2016년 12월 · 독일 잡지 sport auto 측정</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 Lap board -->
+<style>
+.laps .bg{opacity:.35}
+.laps .pad{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:clamp(14px,3vmin,40px);background:linear-gradient(90deg,rgba(11,12,11,.95) 35%,rgba(11,12,11,.6))}
+.bars{display:grid;gap:clamp(6px,1.3vmin,16px);max-width:1200px}
+.bar{display:grid;grid-template-columns:minmax(9em,15em) minmax(0,1fr) 5.2em;align-items:center;gap:1em}
+.bar .n{font-size:.9em;line-height:1.2}.bar .n i{font-style:normal;color:var(--mute);font-size:.82em;margin-left:.4em}
+.bar .t{height:clamp(14px,2.6vmin,34px);background:#3a3d39;border-radius:2px;position:relative}
+.bar .t span{position:absolute;inset:0 auto 0 0;background:#6c716a;border-radius:2px}
+.bar .v{font-family:var(--en);font-weight:600;font-size:1.25em;text-align:right}
+.bar.hl .n{font-weight:700}.bar.hl .t span{background:var(--g)}.bar.hl .v{color:var(--g)}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 4.5em}.bar .t{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="s d laps" aria-label="랩타임 비교">
+  <img class="bg" src="img/lap.jpg" alt="" loading="lazy">
+  <div class="pad">
+    <div>
+      <div class="kick">2016년 12월 · 뉘르부르크링 노르트슐라이페</div>
+      <h2 class="mid">녹색 지옥에서 가장 빠른 후륜구동</h2>
+      <p class="lead">기록이 나왔을 당시, 뒷바퀴만 굴리는 양산차 중 가장 빨랐다.</p>
+    </div>
+    <div class="bars" id="bars"></div>
+    <p class="note">막대가 짧을수록 빠르다. 측정 주체(제조사·잡지)와 날씨, 타이어 조건이 달라 참고용 비교다. GT R 기록은 sport auto 측정, 911 GT3 RS(991)는 포르쉐 발표 기준.</p>
+  </div>
+</section>
+
+<!-- 3 Sound -->
+<style>
+.snd video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.snd .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.75),rgba(0,0,0,0) 55%);pointer-events:none}
+.snd .pad{display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+.snd h2{font-family:var(--en);font-weight:700;font-size:clamp(44px,10vmin,150px);line-height:.95;letter-spacing:0}
+#play{pointer-events:auto;margin-top:1.2em;align-self:flex-start;display:inline-flex;align-items:center;gap:.7em;font:600 1em var(--ko);color:#0b0c0b;background:var(--g);border:0;border-radius:999px;padding:.75em 1.4em .75em 1.1em;cursor:pointer;min-height:44px}
+#play svg{width:1.1em;height:1.1em}
+#play:focus-visible,.nav button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.snd.playing #play{opacity:.0;pointer-events:none}
+</style>
+<section class="s d snd" aria-label="배기음">
+  <video id="vid" src="media/sound.mp4" poster="img/sound_poster.jpg" playsinline preload="metadata"></video>
+  <div class="shade"></div>
+  <div class="pad">
+    <div class="kick" style="color:#d9ddd5">소리를 키우세요</div>
+    <h2>V8 Biturbo</h2>
+    <p class="lead">4.0리터 V8 트윈터보. 요즘, 이런 배기음이 어디 있나.</p>
+    <button id="play" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg><span id="playtxt">시동 걸기</span></button>
+  </div>
+</section>
+
+<!-- 4 Numbers -->
+<style>
+.num .bg{object-position:70% 50%}
+.num .pad{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:clamp(18px,4vmin,50px);background:linear-gradient(90deg,rgba(11,12,11,.94) 0%,rgba(11,12,11,.85) 50%,rgba(11,12,11,.15) 85%)}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,13em));gap:clamp(16px,3.5vmin,48px) clamp(24px,5vmin,70px)}
+.figs b{display:block;font-family:var(--en);font-weight:700;font-size:clamp(54px,12vmin,170px);line-height:.9}
+.figs b small{font-size:.32em;font-weight:600;margin-left:.15em;color:var(--g)}
+.figs span{display:block;font-size:.9em;color:#d0d4cc;margin-top:.3em}
+</style>
+<section class="s d num" aria-label="성능 숫자">
+  <img class="bg" src="img/numbers.jpg" alt="서킷을 달리는 GT R" loading="lazy">
+  <div class="pad">
+    <div><div class="kick">숫자로 보는 야수</div><h2 class="mid">585마력, 그런데 뒷바퀴만 굴린다</h2></div>
+    <div class="figs">
+      <div><b>585<small>PS</small></b><span>최고출력 · 430 kW</span></div>
+      <div><b>700<small>Nm</small></b><span>최대토크</span></div>
+      <div><b>3.6<small>초</small></b><span>0→100 km/h</span></div>
+      <div><b>318<small>km/h</small></b><span>최고속도</span></div>
+    </div>
+    <p class="note">공차중량 1,555 kg(DIN) · 1마력이 감당하는 무게 2.66 kg · 7단 듀얼클러치</p>
+  </div>
+</section>
+
+<!-- 5 Face -->
+<style>
+.face{background:#000}
+.face .img{position:absolute;right:0;top:0;bottom:0;width:66%;object-fit:cover;object-position:40% 55%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)}
+.face .pad{display:flex;flex-direction:column;justify-content:center;max-width:62%}
+@media(max-width:700px){.face .img{width:100%;opacity:.45}.face .pad{max-width:100%}}
+</style>
+<section class="s d face" aria-label="파나메리카나 그릴">
+  <img class="img" src="img/face.jpg" alt="GT R 정면, 세로 날이 선 그릴" loading="lazy">
+  <div class="pad">
+    <div class="kick">Panamericana Grille</div>
+    <h2 class="big">얼굴부터<br>레이스카</h2>
+    <p class="lead">세로 날이 촘촘히 선 파나메리카나 그릴. 1952년 멕시코 카레라 파나메리카나에서 우승한 300 SL 레이스카에서 가져온 모양이다.</p>
+  </div>
+</section>
+
+<!-- 6 Racing DNA -->
+<style>
+.dna .pad{display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(0deg,rgba(11,12,11,.95) 0%,rgba(11,12,11,.7) 45%,rgba(11,12,11,0) 75%)}
+.dna ul{list-style:none;padding:0;margin:1.2em 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,3vmin,40px);max-width:1300px}
+.dna li{border-top:2px solid var(--g);padding-top:.7em;font-size:.92em;line-height:1.5}
+.dna li b{display:block;font-size:1.05em;margin-bottom:.25em}
+@media(max-width:700px){.dna ul{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="s d dna" aria-label="레이싱 DNA">
+  <img class="bg" src="img/dna.jpg" alt="리어 윙이 보이는 GT R 주행 장면" loading="lazy">
+  <div class="pad">
+    <div class="kick">메르세데스 F1, 2014~2021 컨스트럭터 8연패 시대</div>
+    <h2 class="mid">레이스카의 기술을 도로로 옮긴 차</h2>
+    <p class="lead">GT3 고객 레이싱과 DTM에서 쌓은 경험이 개발의 바탕이었다.</p>
+    <ul>
+      <li><b>움직이는 차체 바닥</b>RACE 모드에서 시속 80km를 넘으면 앞쪽 바닥의 카본 패널이 약 40mm 내려와 앞이 뜨는 힘을 줄인다.</li>
+      <li><b>9단계 트랙션 컨트롤</b>바퀴가 얼마나 미끄러지게 둘지 운전자가 다이얼로 고른다.</li>
+      <li><b>조절식 코일오버</b>스프링 높이를 직접 바꾸고 댐퍼는 전자식으로 제어한다.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7 Story -->
+<style>
+.story .bg{object-position:50% 65%}
+.story .pad{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,rgba(18,20,17,.88) 0%,rgba(18,20,17,.55) 50%,rgba(18,20,17,0) 80%)}
+.story blockquote{margin:1.4em 0 0;padding-left:1em;border-left:2px solid var(--g);max-width:30em;color:#e4e7e0}
+</style>
+<section class="s d story" aria-label="왜 GT R인가">
+  <img class="bg" src="img/story.jpg" alt="숲길을 달리는 GT R 뒷모습" loading="lazy">
+  <div class="pad">
+    <div class="kick" style="color:#cfd3cb">왜 GT R인가</div>
+    <h2 class="mid">시작은 3박 4일의<br>GT S 시승</h2>
+    <p class="lead">GT S를 시승으로 3박 4일 탔다. 너무 만족스러웠다. 그리고 그 위에 GT R이 있었다.</p>
+    <blockquote>요즘 차들은 너무 상업적이다. GT R은 레이스에서 얻은 것을 그대로 담아낸, 거의 마지막 차다.</blockquote>
+  </div>
+</section>
+
+<!-- 8 Side / transition -->
+<style>
+.side .bg{object-position:50% 70%}
+.side .pad{display:flex;flex-direction:column;justify-content:flex-start;color:#111}
+.side .en{font-size:clamp(60px,15vmin,230px);line-height:.85;color:#111;margin-top:.1em}
+</style>
+<section class="s l side" aria-label="옆모습">
+  <img class="bg" src="img/side.jpg" alt="서킷에 선 GT R의 완전한 옆모습" loading="lazy">
+  <div class="pad">
+    <div class="kick" style="color:#2c3a40">그런데, 옆에서 보면</div>
+    <div class="en">Balance.</div>
+  </div>
+</section>
+
+<!-- 9 Anatomy -->
+<style>
+.ana .pad{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(10px,2.5vmin,30px)}
+.ana figure{margin:0;position:relative;align-self:center;justify-self:center;width:min(100%,calc((100vh - 15em) * 2.9167));aspect-ratio:1750/600}
+.ana figure img,.ana figure svg{position:absolute;inset:0;width:100%;height:100%}
+.ana svg text{font:700 30px var(--ko);fill:#111;paint-order:stroke;stroke:#f2f2ee;stroke-width:7px;stroke-linejoin:round}
+.ana svg .sub{font:500 24px var(--ko);fill:#3c3f3a}
+.ana svg .ln{stroke:#111;stroke-width:3;fill:none}
+.ana svg .dash{stroke:#111;stroke-width:2.5;stroke-dasharray:8 8;fill:none}
+.ana svg .dot{fill:var(--gd);stroke:#fff;stroke-width:4}
+.wd{max-width:900px;width:100%;justify-self:center}
+.wd .bar2{display:flex;height:clamp(28px,4.5vmin,54px);border-radius:3px;overflow:hidden;font-family:var(--en);font-weight:700;font-size:1.2em;color:#fff}
+.wd .bar2 div{display:flex;align-items:center;padding:0 .7em}
+.wd .f{width:47.3%;background:#4c514a}.wd .r{width:52.7%;background:var(--gd);justify-content:flex-end}
+.wd p{display:flex;justify-content:space-between;font-size:.85em;color:#4a4e47;margin-top:.35em}
+</style>
+<section class="s l ana" aria-label="밸런스 설계">
+  <div class="pad">
+    <div><div class="kick">프런트 미드십 + 트랜스액슬</div><h2 class="mid">밸런스는 설계에서 나온다</h2></div>
+    <figure>
+      <img src="img/anatomy.jpg" alt="GT R 옆모습 위에 엔진, 변속기, 차축 위치를 표시한 그림" loading="lazy">
+      <svg viewBox="0 0 1750 600" aria-hidden="true">
+        <path class="ln" d="M1040 40v24M1040 52H1655M1655 40v24"/><text x="1347" y="30" text-anchor="middle">롱 노즈</text>
+        <path class="ln" d="M85 40v24M85 52H420M420 40v24"/><text x="252" y="30" text-anchor="middle">숏 데크</text>
+        <path class="dash" d="M1395 330V585M465 330V585"/>
+        <path class="ln" d="M465 570H1395"/><text class="sub" x="930" y="560" text-anchor="middle">휠베이스 2,630 mm</text>
+        <path class="dash" d="M1150 300H560" style="stroke:var(--gd);stroke-width:5"/>
+        <circle class="dot" cx="1250" cy="300" r="20"/><circle class="dot" cx="480" cy="330" r="20"/>
+        <path class="ln" d="M1250 280V150"/><text x="1250" y="135" text-anchor="middle">V8 엔진</text><text class="sub" x="1250" y="92" text-anchor="middle">앞바퀴 축 뒤로</text>
+        <path class="ln" d="M480 310V150"/><text x="480" y="135" text-anchor="middle">변속기</text><text class="sub" x="480" y="92" text-anchor="middle">뒤 차축에 붙임</text>
+        <text class="sub" x="860" y="282" text-anchor="middle" style="fill:#fff;stroke:none">카본 토크 튜브로 연결</text>
+      </svg>
+    </figure>
+    <div class="wd">
+      <div class="bar2"><div class="f">47.3</div><div class="r">52.7</div></div>
+      <p><span>앞 무게</span><span>뒤 무게 · 가속할 때 뒷바퀴를 눌러 준다</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 Engine -->
+<style>
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);height:100%}
+.split>img{width:100%;height:100%;object-fit:cover}
+.split .txt{padding:clamp(20px,6vmin,90px) clamp(20px,5vw,90px);display:flex;flex-direction:column;justify-content:center}
+.pts{display:grid;gap:clamp(12px,2.6vmin,30px);margin-top:1.4em}
+.pts div{border-top:2px solid #111;padding-top:.6em}
+.pts b{display:block;font-size:1.08em;margin-bottom:.15em}
+.pts p{font-size:.92em;color:#3c3f3a}
+@media(max-width:700px){.split{grid-template-columns:minmax(0,1fr);grid-template-rows:40% 60%}}
+</style>
+<section class="s l" aria-label="엔진 배치">
+  <div class="split">
+    <img src="img/engine.jpg" alt="보닛을 연 GT R의 V8 엔진" loading="lazy">
+    <div class="txt">
+      <div class="kick">Front-mid · Dry sump · Hot inside V</div>
+      <h2 class="mid">무거운 엔진은<br>낮게, 뒤로</h2>
+      <div class="pts">
+        <div><b>프런트 미드십</b><p>V8을 앞바퀴 축 뒤쪽으로 밀어 넣어 가장 무거운 덩어리를 차의 가운데 가까이 뒀다.</p></div>
+        <div><b>드라이섬프</b><p>엔진 아래 오일팬 대신 따로 둔 오일 탱크를 써서, 엔진 자체를 더 낮게 앉혔다. 무게중심이 내려간다.</p></div>
+        <div><b>핫 인사이드 V</b><p>터보차저 두 개를 V자 안쪽에 넣어 엔진을 짧고 콤팩트하게 만들었다.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 Transaxle & rear steering -->
+<style>
+.rs .split{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.rs .split>img{object-fit:cover;background:#111}
+.steer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vmin,36px);margin-top:1.2em}
+.steer figure{margin:0}.steer svg{width:100%;height:auto;max-height:22vh}
+.steer figcaption{font-size:.85em;line-height:1.45;color:#3c3f3a}.steer figcaption b{display:block;color:#111}
+</style>
+<section class="s l rs" aria-label="트랜스액슬과 후륜 조향">
+  <div class="split">
+    <img src="img/top.jpg" alt="위에서 내려다본 GT R" loading="lazy">
+    <div class="txt">
+      <div class="kick">Transaxle · Active rear-wheel steering</div>
+      <h2 class="mid">변속기는 뒤로,<br>뒷바퀴도 조향한다</h2>
+      <div class="pts"><div><b>트랜스액슬</b><p>7단 듀얼클러치 변속기를 뒤 차축에 붙여 무게를 앞뒤로 나눴다. 그래서 47.3 대 52.7.</p></div></div>
+      <div class="steer">
+        <figure><svg viewBox="0 0 160 200" aria-hidden="true"><rect x="45" y="20" width="70" height="160" rx="26" fill="#d9dbd5"/><g fill="#111"><rect x="30" y="38" width="12" height="32" rx="3" transform="rotate(-14 36 54)"/><rect x="118" y="38" width="12" height="32" rx="3" transform="rotate(-14 124 54)"/><rect x="30" y="130" width="12" height="32" rx="3" transform="rotate(8 36 146)"/><rect x="118" y="130" width="12" height="32" rx="3" transform="rotate(8 124 146)"/></g><path d="M80 10l-6 10h12z" fill="#3d7a1a"/></svg><figcaption><b>시속 100km 이하</b>뒷바퀴가 앞바퀴와 반대로. 휠베이스가 짧아진 듯 민첩하게 돈다.</figcaption></figure>
+        <figure><svg viewBox="0 0 160 200" aria-hidden="true"><rect x="45" y="20" width="70" height="160" rx="26" fill="#d9dbd5"/><g fill="#111"><rect x="30" y="38" width="12" height="32" rx="3" transform="rotate(-8 36 54)"/><rect x="118" y="38" width="12" height="32" rx="3" transform="rotate(-8 124 54)"/><rect x="30" y="130" width="12" height="32" rx="3" transform="rotate(-6 36 146)"/><rect x="118" y="130" width="12" height="32" rx="3" transform="rotate(-6 124 146)"/></g><path d="M80 10l-6 10h12z" fill="#3d7a1a"/></svg><figcaption><b>시속 100km 이상</b>뒷바퀴가 앞바퀴와 같은 쪽으로. 휠베이스가 길어진 듯 안정적이다.</figcaption></figure>
+      </div>
+      <p class="note" style="margin-top:1em">AMG 최초의 액티브 후륜 조향 · 뒷바퀴는 최대 1.5도까지 꺾인다</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 Details -->
+<style>
+.det .pad{display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(12px,3vmin,36px)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.6vmin,20px);min-height:0}
+.grid4 figure{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.grid4 img{width:100%;height:100%;object-fit:cover;border-radius:2px}
+.grid4 figcaption{font-size:.85em;padding-top:.5em;line-height:1.4}
+@media(max-width:700px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="s l det" aria-label="디테일">
+  <div class="pad">
+    <div><div class="kick">Details</div><h2 class="mid">기능이 만든 디테일</h2></div>
+    <div class="grid4">
+      <figure><img src="img/wheel.jpg" alt="단조 휠" loading="lazy"><figcaption>GT R 전용 AMG 단조 휠과 컵 타이어</figcaption></figure>
+      <figure><img src="img/vent.jpg" alt="앞 펜더 에어 아웃렛" loading="lazy"><figcaption>앞 펜더 에어 아웃렛, 휠 하우스의 공기를 뺀다</figcaption></figure>
+      <figure><img src="img/wing.jpg" alt="고정식 리어 윙" loading="lazy"><figcaption>고정식 리어 윙, 뒤를 눌러 주는 다운포스</figcaption></figure>
+      <figure><img src="img/tail.jpg" alt="LED 테일램프와 GT R 배지" loading="lazy"><figcaption>LED 테일램프와 GT R 배지</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 13 Interior -->
+<style>
+.int{background:#0f100f}
+.int .bg{object-position:50% 50%}
+.int .pad{display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(0deg,rgba(242,242,238,1) 0%,rgba(242,242,238,.92) 30%,rgba(242,242,238,0) 58%);color:#111}
+</style>
+<section class="s l int" aria-label="실내">
+  <img class="bg" src="img/interior.jpg" alt="노란 스티치가 들어간 GT R 운전석" loading="lazy">
+  <div class="pad">
+    <div class="kick">Interior</div>
+    <h2 class="mid">주인공은 운전자</h2>
+    <p class="lead">나파 가죽과 마이크로파이버 시트에 노란 스티치. 차를 얼마나 풀어 줄지는 다이얼 하나로 운전자가 정한다.</p>
+  </div>
+</section>
+
+<!-- 14 Roof -->
+<style>
+.roof .bg{object-position:50% 50%}
+.roof .pad{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,rgba(242,242,238,.96) 0%,rgba(242,242,238,.85) 40%,rgba(242,242,238,0) 70%);color:#111}
+</style>
+<section class="s l roof" aria-label="아쉬운 점">
+  <img class="bg" src="img/roof.jpg" alt="위에서 내려다본 도로 위 GT R" loading="lazy">
+  <div class="pad">
+    <div class="kick">단 하나의 아쉬움</div>
+    <h2 class="big">지붕이<br>열리지 않는다</h2>
+    <p class="lead" style="max-width:24em">전기형 GT R은 쿠페뿐이다. 지붕을 열고 싶으면 GT C 로드스터로 가야 했다. GT R 로드스터는 2019년에야 750대 한정으로 나왔다.</p>
+  </div>
+</section>
+
+<!-- 15 Era -->
+<style>
+.era .split{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.cmp{width:100%;border-collapse:collapse;margin-top:1.3em;font-size:.95em}
+.cmp th,.cmp td{text-align:left;padding:.55em .4em;border-bottom:1px solid #c9cbc5;vertical-align:baseline}
+.cmp thead th{font-size:.82em;color:#6b6f68;font-weight:500;border-bottom:2px solid #111}
+.cmp td:nth-child(2){font-weight:700;color:var(--gd)}
+.cmp td b{font-family:var(--en);font-size:1.35em;font-weight:700}
+</style>
+<section class="s l era" aria-label="신형과 비교">
+  <div class="split">
+    <img src="img/era.jpg" alt="서킷에 선 GT R 뒤 3/4" loading="lazy">
+    <div class="txt">
+      <div class="kick">GT R(2016) vs 신형 AMG GT 63(2023~)</div>
+      <h2 class="mid">이런 차는,<br>이제 안 나온다</h2>
+      <p class="lead">같은 585마력에 415kg이 더 붙었다.</p>
+      <table class="cmp">
+        <thead><tr><th></th><th>GT R</th><th>신형 GT 63</th></tr></thead>
+        <tbody>
+          <tr><th>구동</th><td>후륜</td><td>4륜(4MATIC+)</td></tr>
+          <tr><th>좌석</th><td>2인승</td><td>2+2</td></tr>
+          <tr><th>출력</th><td><b>585</b> PS</td><td><b>585</b> PS</td></tr>
+          <tr><th>공차중량</th><td><b>1,555</b> kg</td><td><b>1,970</b> kg</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:.8em">공차중량은 유럽 DIN 기준(운전자 제외), 사양에 따라 다르다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 16 Message -->
+<style>
+.msg .bg{object-position:50% 60%}
+.msg .pad{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,rgba(242,242,238,.97) 0%,rgba(242,242,238,.9) 45%,rgba(242,242,238,.1) 80%);color:#111}
+.msg .en{font-size:clamp(48px,10vmin,150px);line-height:.92;max-width:9em}
+.msg .lead{font-size:1.25em;max-width:22em}
+</style>
+<section class="s l msg" aria-label="메시지">
+  <img class="bg" src="img/road.jpg" alt="시골길을 달리는 GT R" loading="lazy">
+  <div class="pad">
+    <div class="kick">늘 하는 이야기</div>
+    <div class="en">Control is the Real Luxury.</div>
+    <p class="lead">차는 밸런스가 가장 중요하다. 비싼 차보다, 내가 컨트롤할 수 있는 차를 타야 한다. 아무리 비싼 차라도 컨트롤하지 못하면 쓸모없다.</p>
+  </div>
+</section>
+
+<!-- 17 End -->
+<style>
+.end{background:#000}
+.end .bg{object-fit:cover;object-position:50% 60%}
+.end .pad{display:flex;flex-direction:column;justify-content:space-between}
+.end .en{font-size:clamp(46px,10vmin,150px);line-height:.92}
+.end .en span{color:var(--g)}
+</style>
+<section class="s d end" aria-label="마무리">
+  <img class="bg" src="img/end.jpg" alt="어두운 스튜디오의 GT R 뒤 3/4" loading="lazy">
+  <div class="pad">
+    <div class="en">Born in Hell.<br><span>Tamed by Balance.</span></div>
+    <p class="note">Mercedes-AMG GT R (C190) · 2016 &nbsp;|&nbsp; 사진·영상: Mercedes-Benz AG 보도자료 &nbsp;|&nbsp; 랩타임: sport auto(2016), 각 제조사·매체 발표</p>
+  </div>
+</section>
+
+</main>
+
+<style>
+.nav{position:fixed;right:clamp(10px,2vw,28px);bottom:clamp(10px,2vh,24px);display:flex;align-items:center;gap:6px;z-index:5;font:600 14px var(--en);color:#fff;mix-blend-mode:difference}
+.nav button{width:44px;height:44px;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:50%;display:grid;place-items:center}
+.nav svg{width:22px;height:22px}
+#cnt{min-width:4.2em;text-align:center;font-size:16px}
+#prog{position:fixed;left:0;top:0;height:3px;background:var(--g);z-index:5;transition:width .3s}
+</style>
+<div id="prog"></div>
+<nav class="nav" aria-label="슬라이드 이동">
+  <button id="prev" type="button" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <span id="cnt">1 / 17</span>
+  <button id="next" type="button" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <button id="fs" type="button" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+</nav>
+
+<script>
+{
+const laps=[
+  {n:'Nissan GT-R Nismo',d:'4륜',t:'7:08.68',s:428.68},
+  {n:'Mercedes-AMG GT R',d:'후륜',t:'7:10.92',s:430.92,hl:1},
+  {n:'Dodge Viper ACR',d:'후륜',t:'7:12.13',s:432.13},
+  {n:'Lexus LFA 뉘르 패키지',d:'후륜',t:'7:14.64',s:434.64},
+  {n:'Porsche 911 GT3 RS (991)',d:'후륜',t:'7:20',s:440},
+  {n:'Ferrari 488 GTB',d:'후륜',t:'7:21.63',s:441.63}
+];
+const lo=415,hi=445;
+document.getElementById('bars').innerHTML=laps.map(l=>`<div class="bar${l.hl?' hl':''}"><div class="n">${l.n}<i>${l.d}</i></div><div class="t"><span style="width:${((l.s-lo)/(hi-lo)*100).toFixed(1)}%"></span></div><div class="v">${l.t}</div></div>`).join('');
+
+const deck=document.getElementById('deck'),S=[...deck.querySelectorAll('.s')],cnt=document.getElementById('cnt'),prog=document.getElementById('prog');
+const vid=document.getElementById('vid'),snd=vid.closest('.s'),play=document.getElementById('play'),ptxt=document.getElementById('playtxt');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=-1;
+function go(i){i=Math.max(0,Math.min(S.length-1,i));deck.scrollTo({left:i*deck.clientWidth,behavior:reduce?'auto':'smooth'})}
+function startVid(){vid.muted=false;try{vid.currentTime=0}catch(e){}const p=vid.play();if(p&&p.catch)p.catch(()=>{snd.classList.remove('playing')})}
+function setCur(i){
+  if(i===cur)return;
+  if(cur>=0)S[cur].classList.remove('on');
+  cur=i;S[i].classList.add('on');
+  cnt.textContent=(i+1)+' / '+S.length;
+  prog.style.width=((i+1)/S.length*100)+'%';
+  if(S[i]===snd)startVid();else{vid.pause();snd.classList.remove('playing')}
+}
+let raf=0;
+deck.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>setCur(Math.round(deck.scrollLeft/deck.clientWidth)))},{passive:true});
+addEventListener('resize',()=>{deck.scrollLeft=cur*deck.clientWidth});
+vid.addEventListener('play',()=>snd.classList.add('playing'));
+vid.addEventListener('pause',()=>snd.classList.remove('playing'));
+vid.addEventListener('ended',()=>{snd.classList.remove('playing');ptxt.textContent='다시 듣기'});
+play.addEventListener('click',e=>{e.stopPropagation();startVid()});
+vid.addEventListener('click',()=>{vid.paused?vid.play().catch(()=>{}):vid.pause()});
+document.getElementById('prev').addEventListener('click',()=>go(cur-1));
+document.getElementById('next').addEventListener('click',()=>go(cur+1));
+function fs(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
+document.getElementById('fs').addEventListener('click',fs);
+addEventListener('keydown',e=>{
+  const k=e.key;
+  if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();go(cur-1)}
+  else if(k==='Home'){e.preventDefault();go(0)}
+  else if(k==='End'){e.preventDefault();go(S.length-1)}
+  else if(k==='f'||k==='F')fs();
+});
+setCur(0);
+}
+</script>
+</body>
+</html>
