@@ -61,7 +61,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.7.1</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.8</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -1848,7 +1848,7 @@ const PREP=[];const prep=i=>PREP[i]||(PREP[i]=prepTrack(TRACKS[i]));
 const KEY='pitwall-season-v2';
 const blank=()=>({pts:{},tpts:{},races:[]});
 const loadS=()=>{try{const x=JSON.parse(localStorage.getItem(KEY));return x&&x.pts?{...blank(),...x}:blank()}catch(e){return blank()}};
-const saveS=x=>{try{localStorage.setItem(KEY,JSON.stringify(x))}catch(e){}};
+const saveS=x=>{try{localStorage.setItem(KEY,JSON.stringify(x))}catch(e){}cloudSoon();};
 let MEID='d6';try{const v=localStorage.getItem('pitwall-me');if(v&&DRIVERS.some(d=>d.id==v))MEID=v;}catch(e){}
 const myD=()=>DRIVERS.find(d=>d.id==MEID);
 const carR=t=>Math.round(100-TEAMS[t].car*12);
@@ -1914,7 +1914,7 @@ $('#pick').addEventListener('click',e=>{
 // ---------- F1 시즌 모드 ----------
 const CK='pitwall-career-v1';
 const loadC=()=>{try{return JSON.parse(localStorage.getItem(CK))}catch(e){return null}};
-const saveC=x=>{try{localStorage.setItem(CK,JSON.stringify(x))}catch(e){}};
+const saveC=x=>{try{localStorage.setItem(CK,JSON.stringify(x))}catch(e){}cloudSoon();};
 function standings(C){return Object.entries(C.pts).sort((a,b)=>b[1]-a[1]).map(([id,p])=>({d:DRIVERS.find(x=>x.id==id),p})).filter(x=>x.d);}
 function cPos(C,id){const st=standings(C);const i=st.findIndex(x=>x.d.id==id);return i<0?st.length+1:i+1;}
 function renderModes(){
@@ -1927,18 +1927,25 @@ function renderModes(){
   else card=`<div class="mc"><h3>🏁 F1 시즌 모드</h3><p class="sm">2026 캘린더 23라운드를 R1 호주부터 순서대로 진행해요. 라운드마다 해설자 프리뷰와 챔피언십 순위가 이어져요.</p>
       ${C&&C.done?`<p class="sm">지난 시즌: ${esc(DRIVERS.find(x=>x.id==C.did).full)} 최종 ${cPos(C,C.did)}위</p>`:''}
       <button class="pri" id="cNew">${esc(me.full)}로 새 시즌 시작 →</button></div>`;
-  const sv=loadSaveMeta();
-  const resume=sv?`<div class="mc" style="grid-column:1/-1;border-color:var(--red)"><h3>💾 이어하기</h3><p><b>${sv.career?`R${sv.rnd} · `:''}${esc(sv.gp)} 그랑프리</b> · ${esc(sv.drv)} · <b>${esc(sv.stage)}</b>${sv.career?' · 시즌 모드':''}</p>
+  const sv=loadSaveMeta(),cm=CLOUD.ready&&CLOUD.meta&&CLOUD.meta.at>((sv&&sv.at)||0)+3000?CLOUD.meta:null;
+  const cres=cm?`<div class="mc" style="grid-column:1/-1;border-color:#2f7fe0"><h3>☁ 다른 기기에서 하던 게임</h3><p>${cm.hasSave?`<b>${cm.career?`R${cm.rnd} · `:''}${esc(cm.gp)} 그랑프리</b> · ${esc(cm.drv)} · <b>${esc(cm.stage)}</b>`:'시즌 진행 상황'}</p>
+      <p class="sm mute">${new Date(cm.at).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})} 클라우드 저장 · 불러오면 이 기기의 저장을 덮어써요</p>
+      <div class="row"><button class="pri" id="clGo">☁ 불러와서 이어하기 →</button></div></div>`:'';
+  const resume=cres+(sv?`<div class="mc" style="grid-column:1/-1;border-color:var(--red)"><h3>💾 이어하기</h3><p><b>${sv.career?`R${sv.rnd} · `:''}${esc(sv.gp)} 그랑프리</b> · ${esc(sv.drv)} · <b>${esc(sv.stage)}</b>${sv.career?' · 시즌 모드':''}</p>
       <p class="sm mute">${new Date(sv.at).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})} 자동 저장 · 새 그랑프리를 시작하면 이 저장은 덮어써져요</p>
-      <div class="row"><button class="pri" id="svGo">이어서 하기 →</button><button id="svDel">저장 지우기</button></div></div>`:'';
+      <div class="row"><button class="pri" id="svGo">이어서 하기 →</button><button id="svDel">저장 지우기</button></div></div>`:'')+'<p id="cloudSt" style="grid-column:1/-1;margin:0"></p>';
   $('#modes').innerHTML=`<h2>게임 모드</h2><div class="mrow">${resume}${card}
     <div class="mc"><h3>🗺 자유 모드</h3><p class="sm">원하는 그랑프리를 골라 한 주말만 달려요. 아래 목록에서 바로 시작하세요.</p><button id="fJump">그랑프리 목록으로 ↓</button></div></div>`;
   const cn=$('#cNew');cn.onclick=()=>{
     if(C&&!C.done&&!cn.dataset.ok){cn.dataset.ok=1;cn.textContent='정말 새로 시작할까요? 진행 중인 시즌이 지워져요';cn.className='pri';return;}
     saveC({did:me.id,rnd:0,res:[],pts:{},tpts:{},done:false});openHub();};
   const cc=$('#cCont');if(cc)cc.onclick=openHub;
+  const cg=$('#clGo');if(cg)cg.onclick=async()=>{cg.disabled=true;cg.textContent='불러오는 중…';const ok=await cloudPull();if(!ok){cg.disabled=false;cg.textContent='다시 시도';return;}
+    try{const v=localStorage.getItem('pitwall-me');if(v&&DRIVERS.some(d=>d.id==v))MEID=v;}catch(e){}
+    if(loadSaveMeta())resumeGame();else{renderHome();}};
+  cloudBadge();
   const sg=$('#svGo');if(sg)sg.onclick=resumeGame;
-  const sd=$('#svDel');if(sd)sd.onclick=()=>{if(!sd.dataset.ok){sd.dataset.ok=1;sd.textContent='정말 지울까요?';return;}clearSave();renderModes();};
+  const sd=$('#svDel');if(sd)sd.onclick=()=>{if(!sd.dataset.ok){sd.dataset.ok=1;sd.textContent='정말 지울까요?';return;}clearSave();clearSaveCloud();renderModes();};
   $('#fJump').onclick=()=>$('#gps').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 function fitTxt(P,team){const tf=(P.teamF[team]-1)*100;return tf<-0.12?'잘 맞는':tf>0.12?'까다로운':'무난한';}
@@ -3590,9 +3597,11 @@ function stageTxt(x){
   return `프랙티스 FP${(x.fpK||0)+1} (${10-(x.left??10)}/10회)`;
 }
 function saveGame(){
+  cloudSoon();
   if(!S||!S.t||(S.R&&S.R.done))return;
   try{const data=gEnc(S);localStorage.setItem(SAVEK,JSON.stringify({at:Date.now(),gp:S.t.name,rnd:S.t.rnd,career:S.career,drv:S.d.full,stage:stageTxt(S),data}));}catch(e){}
 }
+function clearSaveCloud(){if(CLOUD&&CLOUD.ready){if(CLOUD.meta)CLOUD.meta.at=0;CLOUD.lastSig='';cloudPush(true);}}
 function loadSaveMeta(){try{const v=JSON.parse(localStorage.getItem(SAVEK));return v&&v.data?v:null;}catch(e){return null;}}
 function clearSave(){try{localStorage.removeItem(SAVEK);}catch(e){}}
 function resumeGame(){
@@ -3616,7 +3625,47 @@ function resumeGame(){
 setInterval(saveGame,4000);
 function __S(){return S;}
 addEventListener('pagehide',saveGame);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();cloudPush(true);}});
+// ---- ☁ 클라우드 세이브: claude.ai에서 열면 같은 계정의 어느 기기에서든 이어하기 ----
+var CLOUD=window.CLOUD||{db:null,uid:null,ready:false,busy:false,again:false,meta:null,last:0,lastSig:'',err:''};
+var CKEYS=['pitwall-save-v1','pitwall-career-v1','pitwall-season-v2','pitwall-rel-v1','pitwall-me','pitwall-snd','pitwall-hl','pitwall-radpop','pitwall-tauto'];
+function cDoc(k){return CLOUD.db.doc('data/users/'+CLOUD.uid+'/'+k);}
+async function gzB64(str){const b=await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();let bin='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin);}
+async function unB64(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
+function localSnap(){const o={};CKEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v;}catch(e){}});return o;}
+function cloudSoon(){if(!CLOUD||!CLOUD.ready)return;clearTimeout(CLOUD.t);CLOUD.t=setTimeout(()=>cloudPush(),Math.max(1500,20000-(Date.now()-CLOUD.last)));}
+async function cloudPush(now){
+  if(!CLOUD.ready)return;if(CLOUD.busy){CLOUD.again=true;return;}
+  const snap=localSnap(),payload=JSON.stringify(snap),sig=payload.length+':'+payload.slice(-200);if(sig==CLOUD.lastSig&&!now)return;
+  CLOUD.busy=true;
+  try{const b=await gzB64(payload),N=280000,parts=[];for(let i=0;i<b.length;i+=N)parts.push(b.slice(i,i+N));
+    const sv=(()=>{try{return JSON.parse(snap['pitwall-save-v1']||'null');}catch(e){return null;}})();
+    const at=Date.now();
+    for(let i=0;i<parts.length;i++)await cDoc('pw_c'+i).set({d:parts[i],at});
+    const meta={at,n:parts.length,ver:1,gp:sv?sv.gp:'',stage:sv?sv.stage:'',drv:sv?sv.drv:'',career:!!(sv&&sv.career),rnd:sv?sv.rnd||0:0,hasSave:!!sv};
+    await cDoc('pw_meta').set(meta);CLOUD.meta=meta;CLOUD.last=at;CLOUD.lastSig=sig;CLOUD.err='';
+  }catch(e){CLOUD.err='클라우드 저장 실패 — 잠시 뒤 다시 시도해요';}
+  CLOUD.busy=false;cloudBadge();if(CLOUD.again){CLOUD.again=false;cloudSoon();}}
+async function cloudPull(){
+  if(!CLOUD.ready||!CLOUD.meta)return false;
+  try{let b='';for(let i=0;i<CLOUD.meta.n;i++){const sn=await cDoc('pw_c'+i).get();if(!sn.exists)throw 0;b+=sn.data().d;}
+    const snap=JSON.parse(await unB64(b));CKEYS.forEach(k=>{try{if(k in snap)localStorage.setItem(k,snap[k]);else localStorage.removeItem(k);}catch(e){}});
+    CLOUD.lastSig='';return true;}catch(e){CLOUD.err='클라우드에서 불러오지 못했어요';cloudBadge();return false;}}
+function cloudBadge(){const el=document.getElementById('cloudSt');if(!el)return;
+  if(!CLOUD.ready){el.textContent='💾 이 기기에만 저장돼요 · claude.ai에 로그인해서 열면 어느 기기에서든 이어할 수 있어요';el.className='sm mute';return;}
+  el.className='sm';el.textContent=CLOUD.err||('☁ 클라우드 저장 켜짐 · 같은 claude.ai 계정이면 어느 기기에서든 이어하기'+(CLOUD.last?` · 마지막 저장 ${new Date(CLOUD.last).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`:''));}
+async function cloudInit(){
+  if(!(window.claude&&typeof window.claude.use=='function')){cloudBadge();return;}
+  try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user){cloudBadge();return;}
+    const id=await user.id();if(!id){cloudBadge();return;}
+    CLOUD.db=db;CLOUD.uid=id;CLOUD.ready=true;
+    const ms=await cDoc('pw_meta').get();CLOUD.meta=ms.exists?{...ms.data()}:null;CLOUD.last=CLOUD.meta?CLOUD.meta.at:0;
+    const lv=loadSaveMeta(),la=lv?lv.at:0;
+    if(!CLOUD.meta||(!CLOUD.meta.hasSave&&lv)||(lv&&la>CLOUD.meta.at+3000))cloudPush(true);
+    if(!S)renderModes();cloudBadge();
+  }catch(e){CLOUD.ready=false;cloudBadge();}}
+setTimeout(cloudInit,0);
+window.__cloud={push:n=>cloudPush(n),pull:()=>cloudPull(),st:()=>({ready:CLOUD.ready,meta:CLOUD.meta,err:CLOUD.err})};
 // ---------- 인물 카드 ----------
 const PERS_I={B:['🔥','대담형','추월을 과감하게 시도하고 방어도 끈질겨요. 예선에서 한 방이 있지만 실수·충돌·트랙 리밋이 잦고 타이어를 조금 더 써요. 일찍 들어가는 언더컷, 세이프티카 도박 같은 공격적인 전략을 좋아해요.'],
   N:['⚖️','보통형','공격과 안정 사이에서 균형을 잡아요. 전략도 데이터대로 가는 편이에요.'],
