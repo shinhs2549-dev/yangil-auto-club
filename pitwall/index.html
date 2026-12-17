@@ -67,7 +67,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.1</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -374,6 +374,14 @@ details.lbx summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 @media (max-width:520px){.qtop{grid-template-columns:1fr}}
 .fly{background:#101018;color:#f4f4f6;border-radius:8px;overflow:hidden;border-top:3px solid var(--tc);font-family:'Titillium Web','Noto Sans KR',sans-serif}
 .fly.me{box-shadow:0 0 0 2px #ffd21f}
+.fly .fpos{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;background:#f4f4f6;color:#111;border-radius:3px;font:900 14px 'Titillium Web'}
+.fly .tlogo{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;color:#fff;font:900 11px 'Noto Sans KR',sans-serif;text-shadow:0 1px 1px #0008}
+.fly .ftyre{font:900 16px 'Titillium Web';margin-left:auto}.fly .ftyre.tS{color:#ff3b3b}.fly .ftyre.tM{color:#ffd21f}.fly .ftyre.tH{color:#f4f4f6}.fly .ftyre.tI{color:#3ddc84}.fly .ftyre.tW{color:#3c8cff}
+.fly .fh{border-bottom:2px solid var(--tc)}
+.fly .fr .fp{font:900 26px/1 'Titillium Web';color:#fff}.fly .fr .fx{color:#ff5b5b}
+.fly.fin{animation:flyFin .5s ease-out}@keyframes flyFin{from{box-shadow:0 0 0 3px #fff}to{box-shadow:0 0 0 0 #fff0}}
+.fly.fin .ft{color:#fff}.fly.fin .ft.p{color:#c58bff}
+.fly .fs i span{white-space:nowrap}
 .fly .fh{display:flex;align-items:center;gap:6px;padding:4px 8px;background:#1b1b25;font-weight:900}
 .fly .fh .fn{flex:1;font-size:15px;text-transform:uppercase}
 .fly .fb{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;padding:4px 10px 2px}
@@ -894,7 +902,12 @@ const formTxt=v=>v<-0.08?'최고조 🔥':v<-0.03?'좋음':v>0.08?'나쁨':v>0.0
 const devF=(team,ti)=>1-(TEAMS[team].tp.dv-6)*0.0009*ti/Math.max(1,TRACKS.length-1);
 const tRef=(P,team)=>teamRef()[team]/(P.dev?P.dev[team]:1);
 // 리더십: 관계 변화 폭
-const relScale=(team,d)=>{if(team==null)return d;const L=TEAMS[team].tp.ld;return Math.round(d*(d>0?1+(L-6)*0.08:1-(L-6)*0.08));};
+const relScale=(team,d)=>{if(team==null)return d;const L=TEAMS[team].tp.ld;return d*(d>0?1+(L-6)*0.08:1-(L-6)*0.08);};
+// 팀메이트 관계는 중장기적으로 쌓이게: 변화량 30%, 극단일수록 덜 움직임, 주말당 한도(lo~hi)
+const REL_K=0.35;
+function relStep(cur,d,lo,hi){let x=d*REL_K;x*=1-Math.max(0,x>0?cur:-cur)/100*0.6;
+  let v=cur+x;if(lo!=null)v=Math.max(Math.min(lo,cur),v);if(hi!=null)v=Math.min(Math.max(hi,cur),v);return Math.max(-100,Math.min(100,Math.round(v*10)/10));}
+const relFmt=d=>(d>0?'+':d<0?'−':'±')+Math.abs(Math.round(d*10)/10);
 const PTL={B:1.8,N:1,C:0.5},PAG={B:2,N:1,C:0.5},CONTACT_P=0.0035;
 const ignoreP=team=>Math.max(0.1,0.5-((team!=null?TEAMS[team].tp.ld:6)-6)*0.07);
 const PTS=[25,18,15,12,10,8,6,4,2,1];
@@ -1419,8 +1432,8 @@ function redChoose(R,comp){
   me.pitReq=null;R.awaitRed=false;say(R,'레이스 재개 — 세이프티카 뒤에서 한 랩 돈 뒤 다시 시작해요','sc');
 }
 const relSt=v=>v>30?'우호적':v<-70?'최악':v<-30?'적대적':'중립';
-function relAdd(R,d,why){d=relScale(R.me?R.me.team:null,d);const b=relSt(R.rel);R.rel=Math.max(-100,Math.min(100,R.rel+d));R.relLog=(R.relLog||[]);R.relLog.push({d,why});
-  say(R,`🤝 팀메이트 관계 ${d>0?'+':''}${d} — ${why}${relSt(R.rel)!=b?` (이제 ${relSt(R.rel)})`:''}`,'rel');}
+function relAdd(R,d,why){const b=relSt(R.rel),nv=relStep(R.rel,relScale(R.me?R.me.team:null,d),R.relLo,R.relHi);d=Math.round((nv-R.rel)*10)/10;R.rel=nv;R.relLog=(R.relLog||[]);R.relLog.push({d,why});
+  say(R,`🤝 팀메이트 관계 ${relFmt(d)}${d==0?' (이번 주말 변화 한도)':''} — ${why}${relSt(R.rel)!=b?` (이제 ${relSt(R.rel)})`:''}`,'rel');}
 function answerAsk(R,yes){
   const me=R.me,tm=R.tm;if(!R.ask)return;
   if(yes){me.cum=tm.cum+0.35;say(R,`드라이버: 알겠어요… ${tm.name}에게 자리 내줄게요.`,'me');relAdd(R,12,'양보해 줬어요');}
@@ -2154,7 +2167,7 @@ function startWeekend(i,career){
   $('#home').hidden=true;$('#hub').hidden=true;$('#wk').hidden=false;$('#homeBtn').hidden=false;$('#homeBtn').textContent=career?'← 시즌 허브':'← 그랑프리 목록';
   $('#wkTitle').textContent=(career?`R${t.rnd} · `:'')+t.name+' 그랑프리';
   $('#wkInfo').textContent=`${S.d.full}(${TEAMS[S.d.team].n}) · ${t.circuit} · ${t.laps}랩 · ${(t.len/1000).toFixed(3)}km · 실제 폴 기준 ${fmt(t.pole)} · 피트 손실 약 ${t.pit}초 — ${t.note}`;
-  S.fc=forecastTxt();S.rel=loadRel(S.d.id);
+  S.fc=forecastTxt();S.rel=loadRel(S.d.id);S.relLo=S.rel-8;S.relHi=S.rel+5;
   S.fpw=[S.wx.fp];for(let k=1;k<3;k++){let l=S.fpw[k-1];if(Math.random()<0.3)l=Math.max(0,Math.min(5,l+(Math.random()<0.5?-1:1)));S.fpw.push(l);}
   S.fpK=0;S.runN=0;S.fpAI=[];S.fpMy=[[],[],[]];fpStart(0);
   renderSliders();renderFpTire();setFuel('q');
@@ -2356,9 +2369,9 @@ function startRun(){
   {const tmd=DRIVERS.find(x=>x.team==S.d.team&&x.id!=S.d.id);if(tmd&&s.ids.includes(tmd.id)&&S.qTow&&S.qTow!='none'){
     const pw=Math.max(0.1,(12-S.P.opt.wing)/10);
     if(S.qTow=='give'){s.run.tow=0.1;const nx=s.aiRuns.filter(a=>a.id==tmd.id&&!a.done&&a.at<s.clock).sort((a,b)=>b.at-a.at)[0];if(nx)nx.t*=1-0.0015*pw-0.0008;
-      const dd=relChg(8,'예선에서 토우를 줬어요');qsay(`팀메이트 ${tmd.name}: "고마워! 앞에서 끌어 줘."`,'chat');qsay(`🤝 팀메이트 관계 +${dd} — 토우를 줬어요`,'rel');}
+      const dd=relChg(8,'예선에서 토우를 줬어요');qsay(`팀메이트 ${tmd.name}: "고마워! 앞에서 끌어 줘."`,'chat');qsay(`🤝 팀메이트 관계 ${relFmt(dd)} — 토우를 줬어요`,'rel');}
     else{const p=S.rel>30?0.9:S.rel<-30?0.1:0.5;
-      if(Math.random()<p){s.run.tow=-(0.06+0.12*pw);const dd=relChg(-3,'예선에서 토우를 받았어요');qsay(`팀메이트 ${tmd.name}: "${S.rel>30?'좋아, 바짝 붙어!':'알았어, 이번만.'}"`,'chat');qsay(`🤝 팀메이트 관계 ${dd} — 토우를 받았어요`,'rel');}
+      if(Math.random()<p){s.run.tow=-(0.06+0.12*pw);const dd=relChg(-3,'예선에서 토우를 받았어요');qsay(`팀메이트 ${tmd.name}: "${S.rel>30?'좋아, 바짝 붙어!':'알았어, 이번만.'}"`,'chat');qsay(`🤝 팀메이트 관계 ${relFmt(dd)} — 토우를 받았어요`,'rel');}
       else{relChg(-1,'토우 부탁을 거절당했어요');qsay(`팀메이트 ${tmd.name}: "${S.rel<-30?'내가 왜?':'미안, 이번엔 내 랩에 집중할게.'}" — 토우 거절`,'ask');}}
     S.qTow='none';}}
   qsay('엔지니어: '+LNs('qe.out',{tyre:TIRES[S.qComp].n,set:`#${ts.id} ${ts.wear<0.5?'새 세트':'중고('+Math.round(ts.wear)+'%)'}`,risk:RISK[S.qRisk].n}));
@@ -2412,7 +2425,7 @@ function qTick(dt){
     if(r.del)continue;
     if(r.t<(s.best[r.id]??Infinity)){
       const before=s.in&&s.best[S.d.id]!=null?myPos(s):null;
-      s.best[r.id]=r.t;s.flash[r.id]=s.clock;
+      s.best[r.id]=r.t;s.flash[r.id]=s.clock;if(r.sec)(s.bestS=s.bestS||{})[r.id]=r.sec.slice();
       const rk=qRank(q.k),top=rk[0],pz=rk.findIndex(x=>x.id==r.id)+1,dn=DRIVERS.find(x=>x.id==r.id);
       if(top.id==r.id){qsay(`📣 ${dn.full}, ${fmt(r.t*K)}로 1위!`,'chat');qcom(pick([`${dn.name}, ${fmt(r.t*K)}! 타이밍 표 맨 위로 올라갑니다!`,`새로운 1위! ${dn.name}, ${fmt(r.t*K)}`,`${dn.name}의 엄청난 랩! ${fmt(r.t*K)}로 선두입니다`]),'big');}
       else if(pz<=3)qcom(`${dn.name}, ${fmt(r.t*K)} — P${pz}. 1위와 ${((r.t-top.t)*K).toFixed(3)}초 차이`);
@@ -2450,7 +2463,7 @@ function qTick(dt){
           S.q.myLaps=S.q.myLaps||[];S.q.myLaps.push(rec);if(imp0)s.best[S.d.id]=prevB;qLapPop(rec);}
         if(L.del){qsay('엔지니어: '+LNs('qe.tl',{n:3+Math.floor(Math.random()*12)}),'ask');qsay('드라이버: '+LNs('q.del.'+S.d.per),'me');}
         else{
-          const imp=L.t<(s.best[S.d.id]??Infinity);if(imp)s.best[S.d.id]=L.t;
+          const imp=L.t<(s.best[S.d.id]??Infinity);if(imp){s.best[S.d.id]=L.t;(s.bestS=s.bestS||{})[S.d.id]=L.secs.slice();}
           const pos=myPos(s),cut=QCUT[q.k];
           qcom(`${S.d.name}, ${fmt(L.t*K)} — P${pos}${pos==1?'! 폴 포지션 자리입니다!':q.k<2&&pos>QCUT[q.k]?'. 아직 탈락권이에요':''}`,pos==1?'big':'c');
           {const v={t:fmt(L.t*K),p:pos,n:q.k+2},key=!imp?'qe.lapNoImp':q.k<2?(pos<=cut?'qe.lapIn':'qe.lapOut'):pos==1?'qe.lapPole':'qe.lapQ3';
@@ -2631,12 +2644,12 @@ function planList(){
 }
 const RK='pitwall-rel-v1';
 const loadRel=id=>{try{const m=JSON.parse(localStorage.getItem(RK))||{};return m[id]??10;}catch(e){return 10;}};
-const saveRel=(id,v)=>{try{const m=JSON.parse(localStorage.getItem(RK))||{};m[id]=Math.round(v);localStorage.setItem(RK,JSON.stringify(m));}catch(e){}};
+const saveRel=(id,v)=>{try{const m=JSON.parse(localStorage.getItem(RK))||{};m[id]=Math.round(v*10)/10;localStorage.setItem(RK,JSON.stringify(m));}catch(e){}};
 const relName=v=>v>30?'우호적':v<-70?'최악':v<-30?'적대적':'중립';
 const relEmo=v=>v>30?'😊':v<-70?'🤬':v<-30?'😠':'😐';
 function relHtml(v,tmn){return `<div class="relm"><span>${relEmo(v)} <b>${relName(v)}</b></span><div class="bar" role="img" aria-label="팀메이트 관계 ${Math.round(v)}"><i style="left:${(v+100)/2}%"></i></div><span class="num mute">${v>0?'+':''}${Math.round(v)}</span></div>
   <p class="sm mute" style="margin:-4px 0 8px">${tmn?esc(tmn)+'와의 관계 · ':''}${v>30?'우호적이면 뒤차를 더 잘 막아 주고, 팀 오더도 기꺼이 따르고, 예선 토우 부탁도 잘 들어줘요.':v<-70?'최악이에요. 팀 오더를 무시하고, 가까이 붙으면 서로 부딪힐 위험이 아주 커요.':v<-30?'적대적이면 팀 오더를 무시하기도 하고, 나를 상대로 더 거칠게 방어하고, 피트 우선권 약속도 어길 수 있어요.':'중립이에요. 양보·토우·팀 오더에 따라 관계가 오르내려요.'}</p>`;}
-function relChg(d,why){d=relScale(S.d.team,d);const b=S.rel;S.rel=Math.max(-100,Math.min(100,S.rel+d));S.relLog=S.relLog||[];S.relLog.push({d,why});saveRel(S.d.id,S.rel);return d;}
+function relChg(d,why){const nv=relStep(S.rel,relScale(S.d.team,d),S.relLo,S.relHi);d=Math.round((nv-S.rel)*10)/10;S.rel=nv;S.relLog=S.relLog||[];S.relLog.push({d,why});saveRel(S.d.id,S.rel);return d;}
 function TALK(){
   const R=S.R,me=S.me,tm=R.tm,gd=tm.grid-me.grid,rain=S.t.rain>=0.3||S.wx.lv.some(x=>x>0),tn=esc(tm.name);
   const myPl=S.plan?S.plan.seq.map(c=>TIRES[c].n).join('→'):'';
@@ -2660,7 +2673,7 @@ function talkHtml(){
     h+=`<div class="bub tm"><small>${esc(tm.full)}</small>${q.q}</div>`;
     const a=S.talk[q.k];
     if(a==null){h+=`<div class="opts">${q.o.map((o,i)=>`<button data-q="${q.k}" data-i="${i}">${o.l}</button>`).join('')}</div>`;open=false;}
-    else{const o=q.o[a];h+=`<div class="bub me"><small>나</small>${o.l}</div><div class="bub tm"><small>${esc(tm.full)}</small>${o.r}${o.d?(x=>`<span class="rtag ${x>0?'up':'dn'}">관계 ${x>0?'+':''}${x}</span>`)(relScale(S.d.team,o.d)):''}</div>`;}
+    else{const o=q.o[a];h+=`<div class="bub me"><small>나</small>${o.l}</div><div class="bub tm"><small>${esc(tm.full)}</small>${o.r}${o.d?(x=>`<span class="rtag ${x>0?'up':'dn'}">관계 ${relFmt(x)}</span>`)(Math.round(relScale(S.d.team,o.d)*REL_K*10)/10):''}</div>`;}
   }
   const done=L.every(q=>S.talk[q.k]!=null);
   const sum=done?`<p class="sm" style="margin:12px 0 0"><b>합의:</b> ${S.talk.start==0?'1랩 휴전':'1랩 자유 경쟁'} · ${S.talk.strat==1?'전략 분리':'같은 전략'} · 팀 오더 ${({free:'자유 경쟁',hold:'공격 금지',help:'뒤차 막기'})[S.order]} · 피트 우선권 ${S.talk.prio==0?'나':esc(tm.name)}</p>`:'';
@@ -2793,7 +2806,7 @@ function advance(){
 function startRace(){
   const me=S.me,R=S.R;me.comp=S.startComp;me.used=[me.comp];me.stints=[{c:me.comp,from:1}];
   {const st=S.sets.find(x=>x.id==S.startSetId&&!x.used)||defSet(S.startComp,'new');if(st){me.wear=st.wear;st.used=1;}}
-  R.rel=S.rel;R.truce=S.talk.start===0;R.prio=S.talk.prio===1?'tm':'me';
+  R.rel=S.rel;R.relLo=S.relLo;R.relHi=S.relHi;R.truce=S.talk.start===0;R.prio=S.talk.prio===1?'tm':'me';
   if(R.tm&&S.talk.strat===1&&R.tm.plan&&R.w<0.08){const alt=R.plans.find(p=>p.seq[0]!=S.startComp&&p.seq.join('')!=(S.plan?S.plan.seq.join(''):''));if(alt){R.tm.plan={seq:alt.seq.slice(),pits:alt.pits.slice()};R.tm.comp=alt.seq[0];R.tm.used=[R.tm.comp];R.tm.stints=[{c:R.tm.comp,from:1}];}}
   if(R.tm&&Object.keys(S.talk).length)R.log.unshift({lap:1,t:`팀메이트 ${R.tm.name}: ${S.talk.start===0?'1랩은 조심하자!':'좋은 레이스 하자!'}`,k:'chat'});
   R.order=S.order;S.started=true;
@@ -3181,39 +3194,58 @@ $('#inPlay').onclick=()=>{if(!S.intro)return;S.intro.auto=!S.intro.auto;inRender
 function qStrong(){if(S.qStrongIds&&S.qStrongK==S.i)return S.qStrongIds;const P=S.P;S.qStrongK=S.i;
   return S.qStrongIds=DRIVERS.map(d=>({id:d.id,v:(1+d.skill)*P.teamF[d.team]})).sort((a,b)=>a.v-b.v).map(x=>x.id);}
 function qFlying(s){
-  const K=S.P.K,rk=qRank(S.q.k),cut=S.q.k<2?QCUT[S.q.k]:null,strong=qStrong(),ids=s.ids;
-  const ref=rk[0]&&isFinite(rk[0].t)?rk[0]:null,cutRef=cut&&rk[cut-1]&&isFinite(rk[cut-1].t)?rk[cut-1]:null;
+  const K=S.P.K,rk=qRank(S.q.k),cut=S.q.k<2?QCUT[S.q.k]:null,strong=qStrong();
   const live={};
-  if(s.run&&s.run.ph=='attack'&&s.run.lap){const L=s.run.lap;live[S.d.id]={me:1,id:S.d.id,d:S.d,el:s.run.at,secs:L.secs,rev:s.run.rev,t:L.t,del:L.del,comp:s.run.comp,end:null};}
-  for(const a of s.aiRuns){if(!a.sec)continue;const lp=a.t*K,st=a.at+lp;if(s.clock>st||s.clock<a.at-3)continue;
-    live[a.id]={id:a.id,d:DRIVERS.find(x=>x.id==a.id),el:Math.min(lp,st-s.clock),secs:a.sec,rev:a.rev,t:a.t,del:a.del,comp:s.w>0.08?bestComp(s.w,S.wx.temp):'S',fin:s.clock<=a.at};}
-  // 고정된 카드 유지
-  S.qPin=(S.qPin||[]).filter(id=>live[id]&&S.q.k==S.qPinK);S.qPinK=S.q.k;
-  const myPos=rk.findIndex(r=>r.isP)+1,rank=id=>{const i=strong.filter(x=>ids.includes(x)).indexOf(id);return i<0?99:i;};
-  const want=id=>{const x=live[id];if(!x)return -1;if(x.me)return 1000;const sr=rank(id);
-    if(x.d.team==S.d.team)return 500;if(S.q.k==2||!s.in)return sr<4?400-sr:sr<6&&x.rev>=1?150:-1;
-    const cr=rk.findIndex(r=>r.id==id)+1;if(cut&&s.in&&Math.abs(myPos-cut)<=3&&Math.abs(cr-cut)<=2)return 300;return sr<3?250-sr:-1;};
-  const max=innerWidth>1100?3:2;
-  if(live[S.d.id]&&!S.qPin.includes(S.d.id))S.qPin.unshift(S.d.id);
-  for(const id of Object.keys(live).sort((a,b)=>want(b)-want(a))){if(S.qPin.length>=max)break;if(want(id)>0&&!S.qPin.includes(id))S.qPin.push(id);}
-  S.qPin=S.qPin.slice(0,max);
-  return {list:S.qPin.map(id=>live[id]),ref,cutRef,rk};
-}
+  if(s.run&&s.run.ph=='attack'&&s.run.lap){const L=s.run.lap;live[S.d.id]={me:1,id:S.d.id,d:S.d,el:s.run.at,secs:L.secs,rev:s.run.rev,t:L.t,del:L.del,comp:s.run.comp};}
+  for(const a of s.aiRuns){if(!a.sec)continue;const lp=a.t*K,st=a.at+lp;if(s.clock>st||s.clock<=a.at)continue;
+    live[a.id]={id:a.id,d:DRIVERS.find(x=>x.id==a.id),el:Math.min(lp,st-s.clock),secs:a.sec,rev:a.rev,t:a.t,del:a.del,comp:s.w>0.08?bestComp(s.w,S.wx.temp):'S'};}
+  return {live,rk,cut,strong};}
+// 비교 대상: 폴 경쟁·Q3 → 잠정 P1, Q1·Q2 커트라인 근처·탈락권 → 커트라인 선수
+function qTarget(x,rk,cut){const others=rk.filter(r=>r.id!=x.id&&isFinite(r.t));if(!others.length)return null;
+  const pos=rk.findIndex(r=>r.id==x.id)+1,hasT=isFinite((rk[pos-1]||{}).t);
+  if(cut&&(!hasT||pos>cut-3)&&others[cut-1]){return {r:others[cut-1],lab:`컷라인 P${cut}`};}
+  return {r:others[0],lab:'P1'};}
+function qPick(live,rk,cut,strong,s){
+  const myPos=rk.findIndex(r=>r.isP)+1,si=id=>{const i=strong.indexOf(id);return i<0?99:i;};
+  const score=id=>{const x=live[id];if(!x||x.me)return -1;const pos=rk.findIndex(r=>r.id==id)+1,has=isFinite((rk[pos-1]||{}).t);
+    let v=0;if(x.d.team==S.d.team)v+=300;if(si(id)<5)v+=220-si(id)*20;
+    if(cut&&(!has||Math.abs(pos-cut)<=2))v+=160+(s.in&&Math.abs(myPos-cut)<=3?120:0);
+    v+=x.rev*15;return v;};
+  return Object.keys(live).filter(id=>score(id)>0).sort((a,b)=>score(b)-score(a))[0]||null;}
+function qCard(x,tg,fin,s){const K=S.P.K,T=TEAMS[x.d.team],rk=qRank(S.q.k);
+  const tr=tg&&tg.r,tSec=tr?((s.bestS||{})[tr.id]||S.P.frac.map(f=>tr.t*f)):null;
+  const cum=(arr,n)=>arr.slice(0,n).reduce((a,b)=>a+b,0);
+  const curPos=rk.findIndex(r=>r.id==x.id)+1,hasPos=isFinite((rk[curPos-1]||{}).t);
+  let big,right,cls='';
+  if(fin){const pos=x.del?null:rk.filter(r=>r.id!=x.id&&r.t<x.t).length+1,imp=!x.del&&x.t<=(S.q.ses[S.q.k].best[x.id]??Infinity)+1e-9;
+    big=x.del?'<s>'+fmt(x.t*K)+'</s>':fmt(x.t*K);cls=x.del?'x':pos==1?'p':'';
+    const d=tr?(x.t-tr.t)*K:null;
+    right=x.del?'<b class="fx">트랙 리밋 · 삭제</b>':`<b class="fp">P${pos}</b>${d!=null?`<em class="num ${d<0?'g':'y'}">${d<0?'−':'+'}${Math.abs(d).toFixed(3)}</em><small>${esc(tg.lab)} 대비</small>`:''}${!imp?'<small>개인 최고 아님</small>':''}`;}
+  else{big=fmtLive(x.el);
+    const n=Math.min(3,x.rev),dl=tr&&n>0?(cum(x.secs,n)-cum(tSec,n))*K:null;
+    right=tr?`<span class="num">${fmt(tr.t*K)}</span><small>${esc(tr.d.name)} · ${esc(tg.lab)}</small>${dl!=null?`<em class="num ${dl<0?'g':'y'}">${dl<0?'−':'+'}${Math.abs(dl).toFixed(3)}</em>`:''}`:'<small>첫 기록 도전</small>';}
+  const bar=[0,1,2].map(i=>{let c='';if(i<x.rev){const fc=qSecCls(s,x.id,i,x.secs[i],x.me);c=x.del&&i==2?'x':fc=='p'?'p':tSec?(x.secs[i]<=tSec[i]?'g':'y'):fc;}else if(i==x.rev&&!fin)c='now';
+    const sd=i<x.rev&&tSec?(x.secs[i]-tSec[i])*K:null;return `<i class="${c}"><span>S${i+1}${sd!=null?` ${sd<0?'−':'+'}${Math.abs(sd).toFixed(2)}`:''}</span></i>`;}).join('');
+  return `<div class="fly${x.me?' me':''}${fin?' fin':''}" style="--tc:${T.col}"><div class="fh"><b class="fpos">${hasPos?curPos:'–'}</b><span class="tlogo" style="background:${T.col}">${esc(T.n.slice(0,1))}</span><span class="fn">${esc(x.d.name)}</span><span class="ftyre t${x.comp||'S'}">${x.comp||'S'}</span></div>
+    <div class="fb"><span class="ft num ${cls}">${big}</span><span class="fr">${right}</span></div><div class="fs">${bar}</div></div>`;}
 function qLive(){
   qMapDraw();
   const box=$('#qLive');if(!box||!S.q||S.q.done){if(box)box.innerHTML='';return;}
-  const s=S.q.ses[S.q.k],K=S.P.K;if(s.over){box.innerHTML='';return;}
-  const {list,ref,cutRef,rk}=qFlying(s);
-  if(!list.length){box.innerHTML='';return;}
-  box.innerHTML=list.map(x=>{const T=TEAMS[x.d.team],done=x.rev>=3,refT=ref&&ref.id!=x.id?ref:rk.find(r=>r.id!=x.id&&isFinite(r.t));
-    const tgt=S.q.k<2&&cutRef&&(!refT||cutRef.id!=refT.id)&&!(x.me)?null:refT;
-    const k=Math.min(2,x.rev),split=x.rev>0?x.secs.slice(0,x.rev).reduce((a,b)=>a+b,0):null,rs=refT&&split!=null?refT.t*S.P.frac.slice(0,x.rev).reduce((a,b)=>a+b,0):null;
-    const dl=split!=null&&rs!=null?(split-rs)*K:null,pos=done&&!x.del?rk.filter(r=>r.id!=x.id&&r.t<x.t).length+1:null;
-    const big=done?(x.del?'삭제':fmt(x.t*K)):fmtLive(x.el);
-    return `<div class="fly${x.me?' me':''}" style="--tc:${T.col}"><div class="fh"><b>${NUMS[x.d.name]??''}</b><span class="cbar" style="background:${T.col}"></span><span class="fn">${esc(x.d.name)}</span>${chip(x.comp||'S')}</div>
-      <div class="fb"><span class="ft num ${done?(x.del?'x':pos==1?'p':''):''}">${big}</span><span class="fr">${done?(x.del?'트랙 리밋':`<b>P${pos}</b>`):refT?`<span class="num">${fmt(refT.t*K)}</span><small>${esc(refT.d.name)}</small>`:''}${dl!=null&&!done?`<em class="num ${dl<0?'g':'y'}">${dl>0?'+':''}${dl.toFixed(3)}</em>`:''}</span></div>
-      <div class="fs">${[0,1,2].map(i=>`<i class="${i<x.rev?(x.del&&i==2?'x':qSecCls(s,x.id,i,x.secs[i],x.me)):i==x.rev?'now':''}"><span>S${i+1}</span></i>`).join('')}</div></div>`;}).join('');
-}
+  const s=S.q.ses[S.q.k];if(s.over){box.innerHTML='';S.qFoc=null;S.qMeHold=null;return;}
+  const {live,rk,cut,strong}=qFlying(s),now=performance.now();
+  // 주목 선수 카드: 랩을 끝내면 4초 동안 결과를 보여주고 다음 후보로
+  let F=S.qFoc;if(F&&F.k!==S.q.k)F=null;
+  if(F&&!F.hold){const x=live[F.id];if(x){F.x=x;if(!F.tg)F.tg=qTarget(x,rk,cut);}else{F.hold=now+4000;F.x={...F.x,rev:3};}}
+  if(F&&F.hold&&now>F.hold)F=null;
+  if(!F){const id=qPick(live,rk,cut,strong,s);if(id){const x=live[id];F={id,k:S.q.k,x,tg:qTarget(x,rk,cut)};}}
+  S.qFoc=F;
+  // 내 차 카드
+  let M=S.qMe;const mx=live[S.d.id];
+  if(mx){if(!M||M.k!==S.q.k||M.hold)M={k:S.q.k,tg:qTarget(mx,rk,cut)};M.x=mx;}
+  else if(M&&!M.hold&&M.x){M.hold=now+4000;M.x={...M.x,rev:3};}
+  if(M&&M.hold&&now>M.hold)M=null;S.qMe=M;
+  const cards=[];if(M&&M.x)cards.push(qCard(M.x,M.tg,!!M.hold,s));if(F&&F.x)cards.push(qCard(F.x,F.tg,!!F.hold,s));
+  box.innerHTML=cards.join('');}
 // ---------- 예선 중계 화면 (한 화면) ----------
 function qLayout(){const tw=$('#tab-q .ckTower'),pane=$('#tab-q .ckPane[data-p=tower]'),main=$('#tab-q .ckMain');if(!tw)return;
   if(PORT.matches){if(tw.parentNode!==pane)pane.appendChild(tw);}else if(tw.parentNode!==main)main.insertBefore(tw,main.firstChild);
@@ -3528,9 +3560,10 @@ function renderEnd(){
   const mi=res.findIndex(r=>r.c.isP),mr=res[mi];
   let castEnd='';
   if(R.tm&&!S.relDone){S.relDone=1;const before=S.rel;let v=R.rel;R.relLog=R.relLog||[];
-    if(R.helpUsed||S.order=='help'){v-=3;R.relLog.push({d:-3,why:'레이스 내내 뒤차를 막아 줬어요'});}
+    const st=(dd,why)=>{const nv=relStep(v,relScale(S.d.team,dd),S.relLo,S.relHi);R.relLog.push({d:Math.round((nv-v)*10)/10,why});v=nv;};
+    if(R.helpUsed||S.order=='help')st(-3,'레이스 내내 뒤차를 막아 줬어요');
     const tmr=res.findIndex(r=>r.c==R.tm),myr=mi;
-    if(tmr>=0&&!res[tmr].dnf&&res[tmr].pts>0&&mr.pts>0){v+=2;R.relLog.push({d:2,why:'둘 다 포인트 획득'});}
+    if(tmr>=0&&!res[tmr].dnf&&res[tmr].pts>0&&mr.pts>0)st(2,'둘 다 포인트 획득');
     S.rel=Math.max(-100,Math.min(100,v));saveRel(S.d.id,S.rel);S.relEnd={before,after:S.rel,log:R.relLog||[]};}
   if(S.career){const C=loadC();if(C&&C.rnd==S.i&&!S.saved){S.saved=1;
       res.forEach(r=>{C.pts[r.c.id]=(C.pts[r.c.id]||0)+r.pts;C.tpts[r.c.team]=(C.tpts[r.c.team]||0)+r.pts;});
@@ -3549,7 +3582,7 @@ function renderEnd(){
     <p>${mr.pts}점 획득 · 피트 ${mr.c.stops}회 · ${mr.c.stints.map(s=>TIRES[s.c].n).join(' → ')}</p>
     <p class="sm mute">패스티스트 랩: ${esc(R.fl.n)} ${fmt(R.fl.t*K)} (L${R.fl.lap})${S.me.ovUse||S.me.ovDef?` · 우리 ⚡ 오버테이크 모드 ${S.me.ovUse||0}회 사용, ${S.me.ovWin||0}회 성공${S.me.ovDef?` · 🛡 배터리 방어 ${S.me.ovDef}회`:''}`:''}</p>${castEnd}
     ${R.endTalk?`<div class="caster talkEnd"><b class="h">📻 레이스 후 무전</b><p><b>${esc(S.d.name)}</b>: "${R.endTalk.drv}"</p><p><b><span class="dl" data-tp="${S.d.team}">감독 ${esc(TEAMS[S.d.team].tp.n)}</span></b>: "${R.endTalk.tp}"</p>${R.endTalk.tm&&R.tm?`<p><b>팀메이트 ${esc(R.tm.name)}</b>: "${R.endTalk.tm}"</p>`:''}</div>`:''}
-    ${S.relEnd?`<div class="card" style="background:var(--pan2);margin:10px 0;padding:12px"><b>🤝 팀메이트 ${esc(R.tm.name)}와의 관계</b>${relHtml(S.relEnd.after)}${S.relEnd.log.length?`<ul class="sm" style="margin:0;padding-left:18px">${S.relEnd.log.map(x=>`<li>${x.d>0?'+':''}${x.d} · ${esc(x.why)}</li>`).join('')}</ul>`:'<p class="sm mute" style="margin:0">이번 레이스에서는 변화가 없었어요.</p>'}</div>`:''}
+    ${S.relEnd?`<div class="card" style="background:var(--pan2);margin:10px 0;padding:12px"><b>🤝 팀메이트 ${esc(R.tm.name)}와의 관계</b>${relHtml(S.relEnd.after)}${S.relEnd.log.length?`<ul class="sm" style="margin:0;padding-left:18px">${S.relEnd.log.map(x=>`<li>${relFmt(x.d)} · ${esc(x.why)}</li>`).join('')}</ul>`:'<p class="sm mute" style="margin:0">이번 레이스에서는 변화가 없었어요.</p>'}</div>`:''}
     <div class="row">${S.career?'<button class="pri" id="toHub">시즌 허브로 →</button>':'<button class="pri" id="again">같은 그랑프리 다시</button><button id="other">다른 그랑프리</button>'}</div></div>
    <div><div class="card"><h2>최종 결과</h2><div class="scroll"><table class="t"><tr><th>#</th><th>드라이버</th><th>기록</th><th>전략</th><th>점수</th></tr>
    ${res.map((r,k)=>`<tr class="${r.c.isP?'me':''}"><td class="num">${r.dnf?'—':r.dsq?'DSQ':k+1}</td><td><span class="dl" data-drv="${r.c.id}"><span class="cbar" style="background:${TEAMS[r.c.team].col}"></span>${esc(r.c.name)}</span></td><td class="num">${r.dnf?'리타이어':r.dsq?'실격':k==0?fmt(win.cum*K):'+'+((r.c.cum-win.cum)*K).toFixed(3)}${r.c.pens&&r.c.pens.length?` <span class="sm" style="color:#e0662b" title="${r.c.pens.map(p=>p.why+' '+p.x+'초').join(', ')}">⚖️+${r.c.pens.reduce((a,p)=>a+p.x,0)}s</span>`:''}</td><td>${r.c.stints.map(s=>chip(s.c)).join(' ')}</td><td class="num">${r.pts||''}</td></tr>`).join('')}</table></div></div>
