@@ -67,7 +67,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.2</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.3</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -1405,7 +1405,7 @@ function say(R,t,k='eng',imp=false){R.log.unshift({lap:R.lap,t,k,imp:imp||k=='sc
 function com(R,t,k='c'){R.com.unshift({lap:R.lap,t,k,id:(R.comN=(R.comN||0)+1)});if(R.com.length>80)R.com.length=80;}
 function fmtT(R,t){t*=R.P.K;const m=Math.floor(t/60),x=t-m*60;return m+':'+x.toFixed(3).padStart(6,'0');}
 const pick=a=>a[Math.floor(RNG()*a.length)];
-function neutral(R,type,why){
+function neutral(R,type,why){R.neuId=(R.neuId||0)+1;
   if(R.sc||R.vsc||R.redPending||R.done)return;
   R.scCount++;
   const dsc=()=>{if(R.me&&!R.me.dnf)say(R,'드라이버: '+LNs('drv.sc.'+(R.me.per||'N')),'me',true);};
@@ -2827,7 +2827,7 @@ function step(){
    const nw=R.log.slice(0,Math.max(0,R.log.length-nLog));
    radFeed(nw.filter(l=>l.imp).reverse());
    const bm=nw.filter(l=>l.k=='boost');if(bm.length){const t=bm[bm.length-1].t;bToast(t);if(t.startsWith('⚡'))SFX.boost();else if(t.startsWith('✅'))SFX.pass();else if(t.startsWith('🛡'))SFX.shield();else SFX.miss();}}
-  if(s==0)engCalls();
+  if(s==0)engCalls();else if((R.scNew||R.vscNew)&&S.neuAsked!==R.neuId&&!S.dec){if(S.me.pitReq||S.me.dnf||S.t.laps-R.lap<=2)S.neuAsked=R.neuId;else engCalls();}
   if(s==2){lapEndCalls();const o=R.cars.filter(c=>!c.dnf).sort((a,b)=>a.cum-b.cum);S.prevLapPos=S.curLapPos||{};S.curLapPos={};o.forEach((c,i)=>S.curLapPos[c.id]=i+1);}
   if(R.awaitRed){stopAuto();setWhy('⏸ 레드 플래그 — 재출발 타이어를 골라 주세요');SFX.alert();}
   const live=R.cars.filter(c=>!c.dnf);
@@ -2887,7 +2887,7 @@ function tireGain(nc){const R=S.R,me=S.me,P=S.P;return (interpT(P,P.tR,tireMu(me
 function engCalls(){
   const R=S.R,me=S.me,t=S.t,P=S.plan;if(!me||me.dnf)return;
   const np=P?P.pits[me.stops]:null,nc=P?P.seq[me.stops+1]:null,say=(x,k='eng')=>{const l={lap:R.lap,t:x,k,imp:true};R.log.unshift(l);radFeed([l]);},rem=t.laps-R.lap;
-  if((R.scNew||R.vscNew)&&!me.pitReq&&rem>2){
+  if((R.scNew||R.vscNew)&&S.neuAsked!==R.neuId&&!me.pitReq&&rem>2&&!S.dec){S.neuAsked=R.neuId;
     const nm=R.scNew?'세이프티카':'VSC',near=(np!=null&&np-R.lap<=10)||me.wear>45,rec=S.scPol=='always'||(S.scPol=='window'&&near),c=nextComp(),pj=pitProj();
     say(`엔지니어: ${nm}! 박스할지 결정해 주세요.`);
     decide('sc',{title:`${nm} 출동`,text:`지금 들어오면 피트 손실이 약 ${pj.loss.toFixed(0)}초로 줄어요. ${projTxt(pj)}. 전략 회의 기준 추천: <b>${rec?'박스':'스테이 아웃'}</b>.`,
