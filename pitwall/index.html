@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>피트월 매니저</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="apple-mobile-web-app-title" content="피트월">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Circuit outlines from bacinger/f1-circuits.
 Copyright (c) 2019-2025 Tomislav Bacinger
 
@@ -61,7 +67,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.8.1</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -3633,7 +3639,13 @@ var CLOUD=window.CLOUD||{db:null,uid:null,ready:false,busy:false,again:false,met
 var CKEYS=['pitwall-save-v1','pitwall-career-v1','pitwall-season-v2','pitwall-rel-v1','pitwall-me','pitwall-snd','pitwall-hl','pitwall-radpop','pitwall-tauto'];
 function cDoc(k){return CLOUD.doc(k);}
 // 👉 깃허브(Firebase) 버전: Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 firebaseConfig 값을 여기에 넣으면 켜져요
-var FB_CONFIG=window.FB_CONFIG||null;
+var FB_CONFIG=window.FB_CONFIG||{
+  apiKey:"AIzaSyA9m0zMOHJcdhOjkTvXVm6B8GUUWMwpk4g",
+  authDomain:"pitwall-manager-b76cd.firebaseapp.com",
+  projectId:"pitwall-manager-b76cd",
+  storageBucket:"pitwall-manager-b76cd.firebasestorage.app",
+  messagingSenderId:"589299028338",
+  appId:"1:589299028338:web:7daa752b4c8930bbe30deb"};
 const FB_VER='10.12.2';
 async function fbMods(){if(window.__FBMOCK)return window.__FBMOCK;
   const [a,f]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore.js`)]);return {...a,...f};}
@@ -3675,7 +3687,7 @@ function cloudBadge(){const el=document.getElementById('cloudSt');if(!el)return;
       <p class="sm mute" style="margin:4px 0 0">처음이면 이 닉네임·비밀번호로 새로 만들어져요. 비밀번호를 잊으면 세이브를 찾을 수 없으니 꼭 기억해 두세요.</p><p class="sm" id="fbMsg" style="margin:2px 0 0;color:var(--red)">${esc(CLOUD.err||'')}</p>`;
     $('#fbIn').onclick=async()=>{const b=$('#fbIn');b.disabled=true;b.textContent='연결 중…';const m=await fbLogin($('#fbNick').value,$('#fbPin').value);if(m){b.disabled=false;b.textContent='로그인';$('#fbMsg').textContent=m;}};
     return;}
-  el.textContent='💾 이 기기에만 저장돼요 · claude.ai에 로그인해서 열면 어느 기기에서든 이어할 수 있어요';el.className='sm mute';}
+  el.textContent='💾 이 기기에만 저장돼요';el.className='sm mute';}
 async function cloudAfterConnect(){
   const ms=await cDoc('pw_meta').get();CLOUD.meta=ms.exists?{...ms.data()}:null;CLOUD.last=CLOUD.meta?CLOUD.meta.at:0;
   const lv=loadSaveMeta(),la=lv?lv.at:0;
