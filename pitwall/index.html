@@ -67,7 +67,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.3</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.4</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -2793,7 +2793,7 @@ function animDots(){
   const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
   S.tau=to;S.anim=null;cancelAnimationFrame(S.raf);
   if(red||to<from){placeAt(to);return;}
-  const tick=now=>{const u=Math.min(1,(now-t0)/dur),e=u*(2-u);placeAt(from+(to-from)*e);if(u<1)S.raf=requestAnimationFrame(tick);};
+  const tick=now=>{const u=Math.min(1,(now-t0)/dur),e=u*(2-u);placeAt(from+(to-from)*e);if(now-(S.twT||0)>120||u>=1){S.twT=now;renderTower();}if(u<1)S.raf=requestAnimationFrame(tick);};
   S.raf=requestAnimationFrame(tick);
 }
 // 다음 섹터를 계산하고, 그 섹터를 실제 시간(×배속)에 맞춰 맵에서 움직일 준비
@@ -2943,7 +2943,7 @@ function startAuto(){stopAuto();if(!S.R||S.R.done)return;if(S.hl&&S.hl.k!='start
     if(S.hl&&S.hl.k!='startsum'){setWhy('🎬 리플레이 보는 중 — 끝나면 바로 이어서 진행 (건너뛰기 가능)');S.autoRaf=requestAnimationFrame(loop);return;}
     if(!S.dec&&!S.R.awaitRed)setWhy('');
     if(!S.anim||S.anim.t>=S.anim.dur){advance();if(!S||!S.auto||!S.R||S.R.done)return;}
-    const A=S.anim;if(A){A.t+=dt*S.mult;const u=Math.min(1,A.t/Math.max(0.01,A.dur));placeAt(A.from+(A.to-A.from)*u);}
+    const A=S.anim;if(A){A.t+=dt*S.mult;const u=Math.min(1,A.t/Math.max(0.01,A.dur));placeAt(A.from+(A.to-A.from)*u);if(now-(S.twT||0)>280){S.twT=now;renderTower();}}
     const lc=$('#liveClk');if(lc&&S.R&&S.tauDisp!=null)lc.textContent=fmtClock(S.tauDisp*S.P.K);
     S.autoRaf=requestAnimationFrame(loop);};
   S.autoRaf=requestAnimationFrame(loop);}
@@ -3418,12 +3418,24 @@ const code=n=>CODES[n]||n.slice(0,3);
 const NUMS={'노리스':1,'피아스트리':81,'러셀':63,'안토넬리':12,'르클레르':16,'해밀턴':44,'베르스타펜':3,'아자르':6,'로슨':30,'린드블라드':41,'가슬리':10,'콜라핀토':43,'베어먼':87,'오콘':31,'보르톨레토':5,'휠켄베르크':27,'사인츠':55,'알본':23,'알론소':14,'스트롤':18,'보타스':77,'페레스':11};
 const lum=h=>{const n=parseInt(h.slice(1),16);return (0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255;};
 const tchip=c=>`<span class="tc" style="border-color:${TIRES[c].col}" title="${TIRES[c].n}">${c}</span>`;
+// 맵에 그려진 그 순간 기준으로 순위·간격 계산 (맵과 타워 싱크)
+function wpTimeAt(c,p){const W=c.wp;if(!W||!W.length)return null;if(p<=W[0].p)return null;
+  for(let i=1;i<W.length;i++)if(p<=W[i].p+1e-9){const a=W[i-1],b=W[i];return a.t+(b.t-a.t)*(p-a.p)/Math.max(1e-9,b.p-a.p);}return null;}
+function liveView(){const R=S.R,tau=S.tauDisp;if(!R||R.done||tau==null||!S.launched)return null;
+  const L=R.cars.filter(c=>!c.dnf).map(c=>{const q=wpAt(c,tau);return {c,p:q?q.p:-1e9};});if(L.some(x=>x.p<-1e8))return null;
+  L.sort((a,b)=>b.p-a.p);const lead=L[0],lapT=S.P.tRace*1.02;
+  L.forEach((x,i)=>{if(!i){x.gl=0;x.iv=0;x.down=0;return;}
+    const ta=wpTimeAt(x.c,lead.p),ti=wpTimeAt(x.c,L[i-1].p);
+    x.down=Math.max(0,Math.floor(lead.p-x.p));
+    x.gl=Math.max(0,ta!=null?ta-tau:x.c.cum-lead.c.cum);x.iv=Math.max(0,ti!=null?ti-tau:x.c.cum-L[i-1].c.cum);});
+  return L;}
 function renderTower(){
   const R=S.R,K=S.P.K,t=S.t;S.tMode=S.tMode||'int';
-  const ord=R.cars.filter(c=>!c.dnf).sort((a,b)=>a.cum-b.cum),lead=ord[0],lapT=S.P.tRace*1.02,prev=S.prevLapPos||{};
+  const LV=liveView(),LVm=LV?Object.fromEntries(LV.map(x=>[x.c.id,x])):null;
+  const ord=LV?LV.map(x=>x.c):R.cars.filter(c=>!c.dnf).sort((a,b)=>a.cum-b.cum),lead=ord[0],lapT=S.P.tRace*1.02,prev=S.prevLapPos||{};
   const lapNow=Math.max(1,R.sec==0?Math.min(R.lap,t.laps):R.lap),fin=R.done;
   const row=(c,i)=>{
-    const gl=c.cum-lead.cum,iv=i?c.cum-ord[i-1].cum:0;let v;
+    const lx=LVm&&LVm[c.id],gl=lx?(lx.down>=1?lx.down*lapT+1:lx.gl):c.cum-lead.cum,iv=lx?lx.iv:i?c.cum-ord[i-1].cum:0;let v;
     if(S.tMode=='int')v=i==0?(fin?'🏁 우승':'선두'):(gl>lapT?'+'+Math.floor(gl/lapT)+' LAP':'+'+(iv*K).toFixed(3));
     else if(S.tMode=='gap')v=i==0?(fin?fmt(c.cum*K):'LAP '+lapNow):(gl>lapT?'+'+Math.floor(gl/lapT)+' LAP':'+'+(gl*K).toFixed(3));
     else if(S.tMode=='tyre')v=`${tchip(c.comp)} <span style="opacity:.8">${c.age}랩${c.team==S.d.team?' · '+Math.round(c.wear)+'%':''}</span>`;
