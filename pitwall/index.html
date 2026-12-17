@@ -67,7 +67,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.7</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.8</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -1435,7 +1435,7 @@ function neutral(R,type,why){R.neuId=(R.neuId||0)+1;
   ev(R,{k:type,why});
   if(type=='red'){R.redPending=true;say(R,`🟥 레드 플래그 — ${why}. 이번 랩 끝에 레이스가 중단돼요`,'red');com(R,LNs('com.red'),'big');return;}
   if(type=='vsc'){R.vsc=2+Math.floor(RNG()*2);R.vscNew=true;say(R,`VSC 버추얼 세이프티카 — ${why}. 피트 손실이 조금 줄어요`,'sc');com(R,LNs('com.vsc'),'c');dsc();return;}
-  R.sc=3+Math.floor(RNG()*3);R.scNew=true;say(R,`세이프티카 출동 — ${why}. 피트 손실이 크게 줄어요`,'sc');com(R,LNs('com.sc'),'big');dsc();
+  R.sc=3+Math.floor(RNG()*3);R.scNew=true;R.scId=(R.scId||0)+1;say(R,`세이프티카 출동 — ${why}. 피트 손실이 크게 줄어요`,'sc');com(R,LNs('com.sc'),'big');dsc();
 }
 function redFlag(R){
   const live=R.cars.filter(c=>!c.dnf).sort((a,b)=>a.cum-b.cum),remain=R.tr.laps-R.lap;
@@ -1658,6 +1658,11 @@ function stepSector(R){
     if(pos==1)com(R,LNs('com.lead',{c:c.name,a:a.name}),'big');
     else com(R,LNs('com.pass',{c:c.name,a:a.name,p:pos}),c.isP||a.isP?'me':'c');}}
   if(lap1s0)com(R,'1번 코너 진입 — 혼전 속에 그리드가 뒤섞입니다!','c');
+  // 세이프티카: 세이프티카 뒤로 줄을 서면서 섹터마다 간격이 줄어듦 (VSC는 모두 같은 델타로 달려 간격 유지)
+  R.scSec=R.sc>0?(R.scSec||0)+1:0;
+  if(R.sc>0&&R.scSec>=2){const o=R.cars.filter(c=>!c.dnf).sort((a,b)=>a.cum-b.cum);
+    for(let i=1;i<o.length;i++){const c=o[i];if(c.scG==null||c.scGid!==R.scId)c.scG=0.3+0.4*RNG(),c.scGid=R.scId;
+      const g=c.cum-o[i-1].cum,ng=Math.max(c.scG,g*0.5);if(ng<g){const d=g-ng;c.cum-=d;c.secs[s]-=d;}}}
   if(s==2){
     for(const c of live){
       const lt=c.secs[0]+c.secs[1]+c.secs[2];c.last=lt;
@@ -1696,7 +1701,8 @@ function stepSector(R){
     stewards(R);
     if(R.sc>0){
       const o=R.cars.filter(c=>!c.dnf).sort((a,b)=>a.cum-b.cum);
-      for(let i=1;i<o.length;i++){const g=o[i].cum-o[i-1].cum;o[i].cum=o[i-1].cum+Math.max(0.5,g*0.3);}
+      // 재시작 직전 랩: 모두 세이프티카 뒤 한 줄로 (랩다운 차는 추월해 한 바퀴를 되찾고 맨 뒤에 붙음)
+      if(R.sc==1)for(let i=1;i<o.length;i++){const c=o[i],g=c.cum-o[i-1].cum,ng=Math.min(g,c.scG||0.5);if(ng<g){const d=g-ng;c.cum-=d;}}
       R.sc--;if(R.sc==0){say(R,'세이프티카 복귀 — 다음 랩부터 레이스 재개','sc');com(R,LNs('com.restart'),'big');}
     }
     if(R.vsc>0){R.vsc--;if(R.vsc==0){say(R,'VSC 해제 — 그린 플래그','sc');com(R,LNs('com.vscEnd'),'c');if(R.me&&!R.me.dnf)say(R,'엔지니어: '+LNs('eng.vscEnd'),'eng');}}
