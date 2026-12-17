@@ -67,7 +67,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.6</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.7</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -161,7 +161,9 @@ button.mounted{box-shadow:inset 0 0 0 3px var(--ink);font-weight:800}
 .secs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .secs div{background:var(--pan2);border-radius:8px;padding:8px 10px;border-top:4px solid var(--line)}
 .secs b{display:block;font:700 20px 'Titillium Web'}
-.secs .p{border-color:var(--pur)}.secs .g{border-color:var(--grn)}.secs .y{border-color:var(--yel)}
+.secs .p{border-color:var(--pur)}
+.vtp{color:var(--pur);font-weight:700}
+.tower .vtp{color:#c58bff}.secs .g{border-color:var(--grn)}.secs .y{border-color:var(--yel)}
 canvas{width:100%;height:220px;display:block}
 .radio{border-left:4px solid var(--red);background:var(--pan2);padding:10px 12px;border-radius:0 8px 8px 0;margin:8px 0}
 .radio small{display:block;color:var(--mute);font-size:13px}
@@ -794,6 +796,22 @@ function lapSim(T,cp,mu,mass){
   return {t,sec,v:vb,top:top*3.6};
 }
 
+// ----- 스피드 트랩 (게임용) -----
+// 트랙별 기준값 = 최근 시즌 예선 스피드 트랩 상위권에 가까운 근사치(km/h). 세팅·팀 파워·드래그 차이는 물리 계산으로 더하고 뺌
+const VTRAP={australia:323,china:332,suzuka:318,miami:331,canada:329,monaco:291,barcelona:319,austria:324,silverstone:322,spa:334,hungary:311,zandvoort:314,
+ monza:351,madrid:322,baku:347,sepang:325,singapore:313,cota:323,mexico:346,brazil:331,lasvegas:348,qatar:326,abudhabi:327};
+function vtRef(P){if(P.vtR==null)P.vtR=lapSim(P.T,P.cpOpt,MU0,MASS0+8).top;return P.vtR;}
+function vtBase(P,cp,team){
+  if(cp==null){P.vtT=P.vtT||{};if(P.vtT[team]!=null)return P.vtT[team];cp=carParams(P.opt,P.tr,team);const v=vtBase(P,cp,team);P.vtT[team]=v;return v;}
+  const d=lapSim(P.T,cp,MU0,MASS0+8).top-vtRef(P);
+  return (VTRAP[P.tr.id]||322)-1.5+0.6*Math.max(-40,Math.min(12,d))+(team!=null?TEAMS[team].pw*1.2:0);}
+// o: {tow 슬립스트림, boost 오버테이크 모드, mode push/std/save, fuel kg, w 노면 젖음 0~1}
+function vtLap(base,o){o=o||{};let v=base+(RNG()+RNG()-1)*1.6;
+  const f=Math.max(0.25,Math.min(1,(base-288)/50));// 직선이 짧은 트랙일수록 토우·부스트 효과가 작음
+  if(o.tow)v+=(2.5+3.5*RNG())*f;if(o.boost)v+=(3+4*RNG())*f;
+  if(o.mode=='push')v+=1;else if(o.mode=='save')v-=2.5;
+  v-=(o.fuel||0)*0.035;v-=(o.w||0)*30;
+  return Math.round(v*10)/10;}
 function tireMu(comp,wear,w=0,temp=1){
   let f=baseGrip(comp,w,temp)*(1-0.034*Math.min(wear,70)/70);
   if(wear>70){const x=wear-70;f*=1-0.006*x*(1+x/15);}
@@ -1643,6 +1661,10 @@ function stepSector(R){
   if(s==2){
     for(const c of live){
       const lt=c.secs[0]+c.secs[1]+c.secs[2];c.last=lt;
+      if(c.vt0==null)c.vt0=vtBase(R.P,c.isP?c.cp:null,c.team);
+      if(R.sc||R.vsc||c.pitted)c.vLap=null;
+      else{c.vLap=vtLap(c.vt0,{tow:(c.gapA||99)<1.0,boost:c.boost,mode:c.mode,fuel:c.fuel,w:R.w});if(c.vLap>(c.vTop||0))c.vTop=c.vLap;
+        if(!R.vt||c.vLap>R.vt.v){const first=!R.vt;R.vt={v:c.vLap,n:c.name,lap:R.lap,id:c.id};if(!first&&R.lap>3&&RNG()<0.25)com(R,`스피드 트랩 최고 기록! ${c.name}, ${c.vLap.toFixed(1)}km/h`,'c');}}
       if(!c.pitted&&R.sc==0&&lt<c.best)c.best=lt;
       if(!c.pitted&&R.sc==0&&R.lap>1&&lt<R.fl.t){R.fl={t:lt,n:c.name,lap:R.lap};}
       c.heldLap=c.heldS||0;c.heldS=0;c.heldN=c.heldLap>0.25?(c.heldN||0)+1:0;
@@ -2154,7 +2176,8 @@ function fpStart(k){
   const o={};
   for(const d of DRIVERS){if(d.id==S.d.id)continue;
     const t=interpT(P,P.tQ,mu)*(1+d.skill)*P.teamF[d.team]*(1+(sand[0]+Math.random()*(sand[1]-sand[0]))/100)+P.sKg*Math.random()*40+gauss()*d.sig;
-    o[d.id]={t,laps:Math.round(16+Math.random()*14)};}
+    const vb=vtBase(P,null,d.team);let vt=0;for(let j=0;j<4;j++)vt=Math.max(vt,vtLap(vb,{fuel:10+Math.random()*90,w,tow:Math.random()<0.35}));
+    o[d.id]={t,laps:Math.round(16+Math.random()*14),vt};}
   S.fpAI[k]=o;
   S.comp=w>0.08?bestComp(w,tp):'S';
 }
@@ -2168,10 +2191,10 @@ function renderFpSes(){
 }
 function renderSheet(){
   const k=S.fpK,K=S.P.K,ai=S.fpAI[k],my=S.fpMy[k];
-  const rows=DRIVERS.map(d=>d.id==S.d.id?{d,isP:true,t:my.length?Math.min(...my):Infinity,laps:S.fpLaps?.[k]||0}:{d,t:ai[d.id].t,laps:ai[d.id].laps}).sort((a,b)=>a.t-b.t),top=rows[0].t;
+  const rows=DRIVERS.map(d=>d.id==S.d.id?{d,isP:true,t:my.length?Math.min(...my):Infinity,laps:S.fpLaps?.[k]||0,vt:(S.fpVt||[])[k]||null}:{d,t:ai[d.id].t,laps:ai[d.id].laps,vt:ai[d.id].vt}).sort((a,b)=>a.t-b.t),top=rows[0].t,VMX=Math.max(...rows.map(r=>r.vt||0));
   $('#fpSheet').innerHTML=`<h2>FP${k+1} 타임시트</h2><p class="sm mute">다른 팀은 연료량과 프로그램이 제각각이라 기록을 그대로 믿으면 안 돼요. ${k==2?'FP3는 예선 시뮬레이션이 많아 실제 실력에 가까워요.':''}</p>
-   <div class="scroll"><table class="t"><tr><th>#</th><th>드라이버</th><th class="hide-s">팀</th><th>최고 기록</th><th>차이</th><th class="hide-s">랩</th></tr>
-   ${rows.map((r,i)=>`<tr class="${r.isP?'me':''}"><td class="num">${i+1}</td><td><span class="dl" data-drv="${r.d.id}"><span class="cbar" style="background:${TEAMS[r.d.team].col}"></span>${esc(r.d.full)}</span></td><td class="hide-s mute">${TEAMS[r.d.team].n}</td><td class="num">${isFinite(r.t)?fmt(r.t*K):'—'}</td><td class="num mute">${i&&isFinite(r.t)?'+'+((r.t-top)*K).toFixed(3):''}</td><td class="num hide-s mute">${r.laps}</td></tr>`).join('')}</table></div>`;
+   <div class="scroll"><table class="t"><tr><th>#</th><th>드라이버</th><th class="hide-s">팀</th><th>최고 기록</th><th>차이</th><th title="스피드 트랩 최고 속도">최고속도</th><th class="hide-s">랩</th></tr>
+   ${rows.map((r,i)=>`<tr class="${r.isP?'me':''}"><td class="num">${i+1}</td><td><span class="dl" data-drv="${r.d.id}"><span class="cbar" style="background:${TEAMS[r.d.team].col}"></span>${esc(r.d.full)}</span></td><td class="hide-s mute">${TEAMS[r.d.team].n}</td><td class="num">${isFinite(r.t)?fmt(r.t*K):'—'}</td><td class="num mute">${i&&isFinite(r.t)?'+'+((r.t-top)*K).toFixed(3):''}</td><td class="num${r.vt&&r.vt>=VMX?' vtp':''}">${fVt(r.vt)}</td><td class="num hide-s mute">${r.laps}</td></tr>`).join('')}</table></div>`;
 }
 
 // ---------- 주말 ----------
@@ -2234,6 +2257,7 @@ $('#fpEnd').onclick=()=>{
 };
 $('#briefBtn').onclick=()=>{$('#fpRes').innerHTML=briefing();$('#fpRes').scrollIntoView({block:'nearest'});};
 $('#resetBtn').onclick=()=>{if(S.locked)return;S.set={...NEUTRAL};renderSliders();};
+const fVt=v=>v!=null&&isFinite(v)&&v>0?v.toFixed(1):'—';
 function updLeft(){
   $('#leftTxt').innerHTML=S.locked?'예선이 시작돼서 세팅이 잠겼어요.':`<b>FP${S.fpK+1}</b> · 남은 주행 <b>${S.left}/10</b> · 1랩 주행은 1회, 롱런은 3회 사용`+(S.fuel=='q'?'<br><span class="mute">롱런은 레이스 연료(100kg)로만 할 수 있어요</span>':S.left<3&&S.left>0?'<br><span class="mute">남은 횟수로는 롱런을 할 수 없어요 (3회 필요)</span>':'');
   $('#runBtn').disabled=S.left<1||S.locked;$('#longBtn').disabled=S.left<3||S.locked||S.fuel=='q';
@@ -2247,7 +2271,8 @@ $('#runBtn').onclick=()=>{
   const sk=(1+S.d.skill)/tRef(P,S.d.team),secs=r.sec.map(x=>(x*sk+n/3)*P.K),t=secs[0]+secs[1]+secs[2];
   let vmin=1e9;for(const v of r.v)if(v<vmin)vmin=v;
   S.fpMy[S.fpK].push(t/P.K);S.fpLaps=S.fpLaps||[0,0,0];S.fpLaps[S.fpK]++;
-  const run={n:S.runN,ses:S.fpK,set:{...S.set},tset:set.id,comp:S.comp,fuel:S.fuel,t,secs,top:r.top,vmin:vmin*3.6,v:r.v,fb:feedback(P,S.set),bottom:cp.bottom,wet:S.fpw[S.fpK]};
+  const vt=vtLap(vtBase(P,cp,S.d.team),{fuel:mass-MASS0,w:fw,mode:'push'});S.fpVt=S.fpVt||[0,0,0];S.fpVt[S.fpK]=Math.max(S.fpVt[S.fpK]||0,vt);
+  const run={n:S.runN,ses:S.fpK,set:{...S.set},tset:set.id,comp:S.comp,fuel:S.fuel,t,secs,top:r.top,vt,vmin:vmin*3.6,v:r.v,fb:feedback(P,S.set),bottom:cp.bottom,wet:S.fpw[S.fpK]};
   const prev=S.runs.find(x=>x.secs);S.runs.unshift(run);
   const pb=S.bestS.slice();
   run.cls=secs.map((s,k)=>s<pb[k]?'p':(prev&&s<prev.secs[k]?'g':'y'));
@@ -2259,14 +2284,18 @@ function renderRun(run,prev){
   const d=prev?run.t-prev.t:null;
   const pct=Math.max(0,Math.min(100,100-run.fb.total*S.P.K*30));
   const nP=run.cls?run.cls.filter(c=>c=='p').length:0,ek=!prev?'first':nP>=2?'best':d<-0.1?'better':d>0.1?'worse':'same';
-  const engR=`<div class="radio eng">“${LNs('fpe.'+ek,{n:nP,d:d==null?'':Math.abs(d).toFixed(2)})}”<small>엔지니어</small></div>`;
+  let vtR='';{const ai=S.fpAI&&S.fpAI[run.ses],vs=ai?Object.values(ai).map(x=>x.vt).filter(Boolean).sort((a,b)=>a-b):[];
+    if(run.vt!=null&&vs.length){const md=vs[vs.length>>1],dv=run.vt-md;
+      if(dv<-7)vtR=`<div class="radio eng">“스피드 트랩 ${run.vt.toFixed(1)}km/h — 다른 차들 중간값보다 ${Math.abs(dv).toFixed(0)}km/h 느려요. 직선에서 많이 잃고 있어요. 윙을 낮추거나 기어비를 길게 해 보죠.”<small>엔지니어</small></div>`;
+      else if(dv>7)vtR=`<div class="radio eng">“스피드 트랩 ${run.vt.toFixed(1)}km/h — 직선은 다른 차들보다 ${dv.toFixed(0)}km/h 빨라요. 대신 코너에서 잃고 있는지 섹터를 보세요.”<small>엔지니어</small></div>`;}}
+  const engR=`<div class="radio eng">“${LNs('fpe.'+ek,{n:nP,d:d==null?'':Math.abs(d).toFixed(2)})}”<small>엔지니어</small></div>`+vtR;
   const fb=engR+(run.fb.lines.length?run.fb.lines.map(l=>`<div class="radio">“${l.txt}”<small>드라이버 · ${PARAMS.find(p=>p.k==l.k).n}</small></div>`).join(''):'')+(run.fb.lines.length?'':
     `<div class="radio">“차 느낌 아주 좋아요. 더 건드릴 데가 거의 없어요.”<small>드라이버</small></div>`);
   $('#fpRes').innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2>${run.n}번째 주행 · ${chip(run.comp)} ${run.fuel=='q'?'예선 연료':'레이스 연료'}</h2>
     ${d!=null?`<span class="num" style="font-weight:700;color:${d<0?'var(--grn)':'var(--red)'}">${d<0?'':'+'}${d.toFixed(3)}초</span>`:''}</div>
    <div class="lapbig num">${fmt(run.t)}</div>
    <div class="secs">${run.secs.map((s,k)=>`<div class="${run.cls[k]}"><span class="sm mute">섹터 ${k+1}</span><b class="num">${s.toFixed(3)}</b></div>`).join('')}</div>
-   <div class="stat"><div><span class="sm mute">최고 속도</span><b class="num">${run.top.toFixed(0)} km/h</b></div><div><span class="sm mute">최저 코너 속도</span><b class="num">${run.vmin.toFixed(0)} km/h</b></div><div><span class="sm mute">세팅 완성도</span><b class="num">${pct.toFixed(0)}%</b></div></div>
+   <div class="stat"><div><span class="sm mute">최고 속도 (스피드 트랩)</span><b class="num">${run.vt!=null?run.vt.toFixed(1):run.top.toFixed(0)} km/h</b></div><div><span class="sm mute">최저 코너 속도</span><b class="num">${run.vmin.toFixed(0)} km/h</b></div><div><span class="sm mute">세팅 완성도</span><b class="num">${pct.toFixed(0)}%</b></div></div>
    ${speedMap(run)}
    <canvas id="tele" aria-label="거리별 속도 그래프" style="margin-top:12px"></canvas>
    <p class="sm mute" style="margin:4px 0 0"><span style="color:var(--red)">━</span> 이번 주행 ${prev?'<span>┅</span> 직전 주행':''} · 보라 = 개인 최고 섹터, 초록 = 직전보다 빠름</p>
@@ -2296,8 +2325,8 @@ function drawTele(run,prev){
 const setTxt=s=>PARAMS.map(p=>s[p.k]).join('·');
 function renderHist(){
   const h=$('#fpHist');h.hidden=false;
-  h.innerHTML=`<h2>주행 기록</h2><p class="sm mute">세팅 순서: 윙·기어·서스·차고·캠버 · 세팅을 누르면 그때 세팅·타이어·연료로 돌아가요</p><div class="scroll"><table class="t"><tr><th>#</th><th>세션</th><th>세팅</th><th>날씨</th><th>타이어</th><th>연료</th><th>랩타임</th></tr>
-   ${S.runs.map(r=>`<tr${r.t==S.bestT?' class="me"':''}><td class="num">${r.n}</td><td class="num">FP${r.ses+1}</td><td><button class="num ld" data-n="${r.n}" style="min-height:36px;padding:4px 10px" ${S.locked?'disabled':''} title="이 세팅 불러오기">${setTxt(r.set)}</button></td><td style="white-space:nowrap">${r.wet!=null?`${['☀️','🌦','🌧','🌧','⛈','⛈'][r.wet]} ${RAIN_N[r.wet]}`:'—'}</td><td>${chip(r.comp)}</td><td>${r.fuel=='q'?'적게':'많이'}</td><td class="num">${r.long?r.long+' (3회)':fmt(r.t)}</td></tr>`).join('')}</table></div>`;
+  h.innerHTML=`<h2>주행 기록</h2><p class="sm mute">세팅 순서: 윙·기어·서스·차고·캠버 · 세팅을 누르면 그때 세팅·타이어·연료로 돌아가요</p><div class="scroll"><table class="t"><tr><th>#</th><th>세션</th><th>세팅</th><th>날씨</th><th>타이어</th><th>연료</th><th>랩타임</th><th>최고속도</th></tr>
+   ${S.runs.map(r=>`<tr${r.t==S.bestT?' class="me"':''}><td class="num">${r.n}</td><td class="num">FP${r.ses+1}</td><td><button class="num ld" data-n="${r.n}" style="min-height:36px;padding:4px 10px" ${S.locked?'disabled':''} title="이 세팅 불러오기">${setTxt(r.set)}</button></td><td style="white-space:nowrap">${r.wet!=null?`${['☀️','🌦','🌧','🌧','⛈','⛈'][r.wet]} ${RAIN_N[r.wet]}`:'—'}</td><td>${chip(r.comp)}</td><td>${r.fuel=='q'?'적게':'많이'}</td><td class="num">${r.long?r.long+' (3회)':fmt(r.t)}</td><td class="num">${fVt(r.vt)}</td></tr>`).join('')}</table></div>`;
 }
 $('#fpHist').addEventListener('click',e=>{
   const b=e.target.closest('.ld');if(!b||S.locked)return;
@@ -2312,7 +2341,7 @@ $('#longBtn').onclick=()=>{
   const P=S.P,cp=carParams(S.set,S.t,S.d.team),set=curSet(),tw=S.d.tw*(1+TEAMS[S.d.team].tk);let fuel=100,wear=set.wear;const laps=[];
   for(let k=0;k<10;k++){
     const fw=fpW(),r=lapSim(P.T,cp,MU0*tireMu(S.comp,wear,fw,S.wx.temp),MASS0+fuel);
-    laps.push({t:(r.t*(1+S.d.skill)/tRef(P,S.d.team)+gauss()*S.d.sig)*P.K,wear});
+    laps.push({t:(r.t*(1+S.d.skill)/tRef(P,S.d.team)+gauss()*S.d.sig)*P.K,wear,vt:vtLap(vtBase(P,cp,S.d.team),{fuel,w:fw,tow:Math.random()<0.2})});
     wear+=wearRate(S.comp,S.t,cp,'std',fuel,fw,S.wx.temp)*tw;fuel-=98/S.t.laps;
   }
   const w0=set.wear;set.wear=wear;set.laps+=12;
@@ -2324,7 +2353,8 @@ $('#longBtn').onclick=()=>{
    ${laps.map((l,k)=>`<div class="meter" style="grid-template-columns:3em minmax(0,1fr) 5.5em"><span class="mute num">${k+1}랩</span><div class="bar" style="height:10px"><span style="width:${(20+80*(l.t-mn)/(mx-mn||1)).toFixed(0)}%;background:${TIRES[S.comp].col}"></span></div><span class="num">${fmt(l.t)}</span></div>`).join('')}
    <div class="radio eng">“${LNs(life>=S.t.laps*0.45?'fpe.longGood':'fpe.longBad')}”<small>엔지니어</small></div>
    <div class="radio">“${deg>0?'연료가 빠져서 빨라지는 것보다 타이어가 닳는 게 더 커요.':'연료가 빠지면서 랩타임이 계속 좋아지고 있어요.'} 이 세팅이면 ${TIRES[S.comp].n}로 ${life.toFixed(0)}랩 정도는 버틸 것 같아요.”<small>레이스 엔지니어 · 캠버를 줄이면 더 오래가요</small></div>`;
-  S.runs.unshift({n:S.runN,ses:S.fpK,set:{...S.set},tset:set.id,comp:S.comp,fuel:'r',wet:S.fpw[S.fpK],t:Infinity,long:`롱런 · ${life.toFixed(0)}랩 수명`});
+  const lvt=Math.max(...laps.map(l=>l.vt));S.fpVt=S.fpVt||[0,0,0];S.fpVt[S.fpK]=Math.max(S.fpVt[S.fpK]||0,lvt);
+  S.runs.unshift({n:S.runN,ses:S.fpK,set:{...S.set},tset:set.id,comp:S.comp,fuel:'r',wet:S.fpw[S.fpK],t:Infinity,vt:lvt,long:`롱런 · ${life.toFixed(0)}랩 수명`});
   renderHist();updLeft();renderFpTire();
 };
 
@@ -2347,10 +2377,10 @@ function aiQ(d,s,at){const el=(s.dur-at)/s.dur;return qualiLap(S.P,null,false,d,
 function qStart(k){
   const P=S.P,w=WET_T[S.q.lv[k]]*0.95,dur=QDUR[k];
   const ids=k==0?DRIVERS.map(d=>d.id):S.q.ses[k-1].rank.slice(0,QCUT[k-1]).map(r=>r.id);
-  const s={k,ids,dur,clock:dur,w,sesEvo:[1,0.9985,0.997][k],best:{},flash:{},aiRuns:[],sets:2,run:null,over:false,closed:false,in:ids.includes(S.d.id),redAt:Math.random()<0.12?dur*(0.25+Math.random()*0.45):null,mySec:[Infinity,Infinity,Infinity],myBest:Infinity};
+  const s={k,ids,dur,clock:dur,w,sesEvo:[1,0.9985,0.997][k],best:{},flash:{},vt:{},aiRuns:[],sets:2,run:null,over:false,closed:false,in:ids.includes(S.d.id),redAt:Math.random()<0.12?dur*(0.25+Math.random()*0.45):null,mySec:[Infinity,Infinity,Infinity],myBest:Infinity};
   for(const id of ids){if(id==S.d.id)continue;const d=DRIVERS.find(x=>x.id==id);
     const a1=dur*(0.45+Math.random()*0.3),a2=dur*(0.02+Math.random()*0.16);
-    const mk=(at)=>{const t=aiQ(d,s,at),f=P.frac.map(x=>x*(1+gauss()*0.006)),sm=f.reduce((a,b)=>a+b,0);return {id,at,t,sec:f.map(x=>x/sm*t),rev:0,del:Math.random()<0.035*PTL[d.per]*(1+w)};};
+    const mk=(at)=>{const t=aiQ(d,s,at),f=P.frac.map(x=>x*(1+gauss()*0.006)),sm=f.reduce((a,b)=>a+b,0);return {id,at,t,sec:f.map(x=>x/sm*t),vt:vtLap(vtBase(P,null,d.team),{fuel:8,w,tow:Math.random()<0.3}),rev:0,del:Math.random()<0.035*PTL[d.per]*(1+w)};};
     s.aiRuns.push(mk(a1));if(!(k==0&&TEAMS[d.team].car<0.5&&Math.random()<0.3))s.aiRuns.push(mk(a2));}
   // 플라잉 랩 시작이 서로 너무 붙지 않게 (예선은 앞차와 거리를 두고 달림)
   {const lapT=P.tQ[14]*P.K,gap=Math.max(6,lapT*0.09);const rs=[...s.aiRuns].sort((a,b)=>(b.at+b.t*P.K)-(a.at+a.t*P.K));let prev=null;
@@ -2394,6 +2424,7 @@ function startRun(){
   qsay('엔지니어: '+LNs('qe.out',{tyre:TIRES[S.qComp].n,set:`#${ts.id} ${ts.wear<0.5?'새 세트':'중고('+Math.round(ts.wear)+'%)'}`,risk:RISK[S.qRisk].n}));
   if(!S.qT)qGo();renderQ();
 }
+function qVt(s,id,v){if(v==null)return;s.vt=s.vt||{};if(v>(s.vt[id]||0))s.vt[id]=v;S.q.vt=S.q.vt||{};if(v>(S.q.vt[id]||0))S.q.vt[id]=v;}
 function myLap(s,run){
   const P=S.P,d=S.d,mu=tireMu(run.comp,run.set.wear,s.w,S.wx.temp),rk=RISK[run.risk];
   const el=(s.dur-s.clock)/s.dur;
@@ -2403,18 +2434,19 @@ function myLap(s,run){
   if(run.tpen)secs[0]+=run.tpen/P.K;
   if(run.tow)secs[2]+=run.tow/P.K;
   const del=Math.random()<rk.tl*(1+s.w)*PTL[d.per];
-  run.lap={secs,t:secs[0]+secs[1]+secs[2],mis,del,cut:[0,secs[0],secs[0]+secs[1],secs[0]+secs[1]+secs[2]].map(x=>x*P.K)};
+  const vt=vtLap(vtBase(P,carParams(S.set,S.t,d.team),d.team),{fuel:8,w:s.w,tow:(run.tow||0)<0});
+  run.lap={secs,t:secs[0]+secs[1]+secs[2],vt,mis,del,cut:[0,secs[0],secs[0]+secs[1],secs[0]+secs[1]+secs[2]].map(x=>x*P.K)};
 }
 function qLapPop(r){const el=$('#qLapPop');if(!el)return;const K=S.P.K,f=x=>(x>0?'+':x<0?'−':'±')+Math.abs(x*K).toFixed(3);
   el.className='qlap'+(r.del?' del':r.pos==1?' pole':r.imp?' imp':'');
   el.innerHTML=`<div class="qh"><span>Q${r.k+1} · ${r.n}번째 런 · ${chip(r.comp)} ${r.isNew?'새':'중고'}</span><b>${r.del?'—':'P'+r.pos}</b></div>
    <div class="qt num">${r.del?'<s>'+fmt(r.t*K)+'</s>':fmt(r.t*K)}</div>
    <div class="qs">${r.secs.map((v,i)=>`<span class="${r.del&&i==2?'x':r.cls[i]||''}">S${i+1} ${(v*K).toFixed(3)}</span>`).join('')}</div>
-   <div class="qf">${r.del?'🚫 트랙 리밋 — 기록 삭제':[r.imp?'개인 최고':'기존 기록이 더 빨라요',r.poleD!=null?(r.poleD<0?'1위보다 '+Math.abs(r.poleD*K).toFixed(3)+'초 빨라요':'1위와 '+f(r.poleD)):'',r.cutD!=null?(r.cutD<=0?'커트라인보다 '+Math.abs(r.cutD*K).toFixed(3)+'초 앞':'커트라인까지 '+(r.cutD*K).toFixed(3)+'초 부족'):''].filter(Boolean).join(' · ')}</div>`;
+   <div class="qf">${r.del?'🚫 트랙 리밋 — 기록 삭제':[r.imp?'개인 최고':'기존 기록이 더 빨라요',r.poleD!=null?(r.poleD<0?'1위보다 '+Math.abs(r.poleD*K).toFixed(3)+'초 빨라요':'1위와 '+f(r.poleD)):'',r.cutD!=null?(r.cutD<=0?'커트라인보다 '+Math.abs(r.cutD*K).toFixed(3)+'초 앞':'커트라인까지 '+(r.cutD*K).toFixed(3)+'초 부족'):'',r.vt?'최고 '+r.vt.toFixed(1)+'km/h':''].filter(Boolean).join(' · ')}</div>`;
   el.hidden=false;clearTimeout(S.qLapTo);S.qLapTo=setTimeout(()=>{el.hidden=true;},5500);}
 function qLapHist(){const L=S.q&&S.q.myLaps;if(!L||!L.length)return '';const K=S.P.K;
-  return `<h3 style="margin:14px 0 6px;font-size:15px">내 예선 랩 기록</h3><div class="scroll"><table class="t qlh"><tr><th>세션</th><th>타이어</th><th>S1</th><th>S2</th><th>S3</th><th>랩타임</th><th>순위</th></tr>
-   ${L.map(r=>`<tr${r.imp&&!r.del?' class="best"':''}><td>Q${r.k+1}-${r.n}</td><td>${chip(r.comp)}${r.isNew?'':' <span class="sm mute">중고</span>'}</td>${r.secs.map((v,i)=>`<td class="num sc ${r.del&&i==2?'x':r.cls[i]||''}">${(v*K).toFixed(3)}</td>`).join('')}<td class="num"><b>${r.del?'<s>'+fmt(r.t*K)+'</s>':fmt(r.t*K)}</b></td><td>${r.del?'삭제':'P'+r.pos}</td></tr>`).join('')}</table></div>`;}
+  return `<h3 style="margin:14px 0 6px;font-size:15px">내 예선 랩 기록</h3><div class="scroll"><table class="t qlh"><tr><th>세션</th><th>타이어</th><th>S1</th><th>S2</th><th>S3</th><th>랩타임</th><th>순위</th><th>최고속도</th></tr>
+   ${L.map(r=>`<tr${r.imp&&!r.del?' class="best"':''}><td>Q${r.k+1}-${r.n}</td><td>${chip(r.comp)}${r.isNew?'':' <span class="sm mute">중고</span>'}</td>${r.secs.map((v,i)=>`<td class="num sc ${r.del&&i==2?'x':r.cls[i]||''}">${(v*K).toFixed(3)}</td>`).join('')}<td class="num"><b>${r.del?'<s>'+fmt(r.t*K)+'</s>':fmt(r.t*K)}</b></td><td>${r.del?'삭제':'P'+r.pos}</td><td class="num">${fVt(r.vt)}</td></tr>`).join('')}</table></div>`;}
 function qSecCls(s,id,k,v,isMe){if(v==null)return '';const sb=s.secBest?s.secBest[k]:Infinity,pb=isMe?s.mySec[k]:((s.pbs&&s.pbs[id])||[Infinity,Infinity,Infinity])[k];
   if(v<=sb+1e-9)return 'p';if(v<=pb+1e-9)return 'g';return 'y';}
 function qSectors(s){
@@ -2437,7 +2469,7 @@ function qTick(dt){
   qSectors(s);
   if(s.redAt&&s.clock<=s.redAt){s.redAt=null;qcom('🟥 레드 플래그! 코스 위 사고로 세션이 멈춥니다','big');qsay('🟥 레드 플래그! 코스 위 사고로 세션이 잠시 중단됐어요. 남은 시간은 그대로예요.','red');
     if(s.run&&s.run.ph!='in'){if(s.run.isNew)s.sets++;s.runs=Math.max(0,(s.runs||1)-1);s.run=null;qsay('엔지니어: 어택이 취소됐어요. 타이어 세트는 돌려받아요.');}}
-  for(const r of s.aiRuns)if(!r.done&&s.clock<=r.at){r.done=1;
+  for(const r of s.aiRuns)if(!r.done&&s.clock<=r.at){r.done=1;qVt(s,r.id,r.vt);
     {const dd=DRIVERS.find(x=>x.id==r.id);if(r.del&&r.t<(s.best[r.id]??Infinity)&&r.t<(qRank(q.k)[5]||{t:Infinity}).t)qcom(`${dd.name}, 좋은 랩이었는데 트랙 리밋으로 삭제됩니다!`,'big');if(r.del){if(r.t<(s.best[r.id]??Infinity)&&(dd.team==S.d.team||r.t<(qRank(q.k)[4]||{t:Infinity}).t))qsay(`📣 ${dd.full} 트랙 리밋 — 기록 삭제!`,'chat');continue;}}
     if(r.del)continue;
     if(r.t<(s.best[r.id]??Infinity)){
@@ -2476,7 +2508,8 @@ function qTick(dt){
         if(L.del)S.qStat.del++;
         {const prevB=s.best[S.d.id]??Infinity,imp0=!L.del&&L.t<prevB;if(imp0)s.best[S.d.id]=L.t;const rk=qRank(q.k),pz=L.del?null:(imp0?myPos(s):1+rk.filter(r=>!r.isP&&r.t<L.t).length),pole=rk.find(r=>!r.isP)?.t;
           const cutT=q.k<2?(()=>{const o=rk.filter(r=>!r.isP);return o[QCUT[q.k]-1]?.t;})():null;
-          const rec={k:q.k,n:run.n,comp:run.comp,isNew:run.isNew,secs:[...L.secs],cls:[...(run.cls||[])],t:L.t,del:L.del,pos:pz,imp:imp0,poleD:pole&&isFinite(pole)?L.t-pole:null,cutD:cutT&&isFinite(cutT)?L.t-cutT:null};
+          qVt(s,S.d.id,L.vt);
+          const rec={k:q.k,n:run.n,comp:run.comp,isNew:run.isNew,vt:L.vt,secs:[...L.secs],cls:[...(run.cls||[])],t:L.t,del:L.del,pos:pz,imp:imp0,poleD:pole&&isFinite(pole)?L.t-pole:null,cutD:cutT&&isFinite(cutT)?L.t-cutT:null};
           S.q.myLaps=S.q.myLaps||[];S.q.myLaps.push(rec);if(imp0)s.best[S.d.id]=prevB;qLapPop(rec);}
         if(L.del){qsay('엔지니어: '+LNs('qe.tl',{n:3+Math.floor(Math.random()*12)}),'ask');qsay('드라이버: '+LNs('q.del.'+S.d.per),'me');}
         else{
@@ -2506,7 +2539,7 @@ function qTick(dt){
 function qClose(){
   for(;;){
     const k=S.q.k,s=S.q.ses[k];
-    for(const r of s.aiRuns)if(!r.done){r.done=1;if(!r.del&&r.t<(s.best[r.id]??Infinity))s.best[r.id]=r.t;}
+    for(const r of s.aiRuns)if(!r.done){r.done=1;qVt(s,r.id,r.vt);if(!r.del&&r.t<(s.best[r.id]??Infinity))s.best[r.id]=r.t;}
     s.over=true;s.closed=true;s.rank=qRank(k);
     if(k==2){const g=[...S.q.ses[2].rank,...S.q.ses[1].rank.slice(10),...S.q.ses[0].rank.slice(16)];S.q.grid=g.map(r=>({...r.d,isP:r.isP,q:r.t}));S.q.done=true;return;}
     qStart(k+1);
@@ -2608,17 +2641,18 @@ function renderQ(){
       if(c<=a.at+lp+OUTL&&c>a.at+lp)return '<span class="st out">OUT LAP</span>';
       if(c<=a.at&&c>a.at-INL&&a.done)return '<span class="st pit">IN</span>';}
     return '<span class="st pit">P</span>';};
-  if(!S.qCyc)S.qCyc=Date.now();const qel=Math.min(qDur(S.qTm||'time'),Date.now()-S.qCyc);const qm=q.done||!cutN?'time':(S.qTm=(S.qTm=='int'?'time':S.qTm)||'time'),qa=tAutoOn(),cutT=cutN?rows[cutN-1].t:null,qsw=Date.now()-(S.qSwap||0)<450?' sw':'';
+  if(!S.qCyc)S.qCyc=Date.now();const qel=Math.min(qDur(S.qTm||'time'),Date.now()-S.qCyc);const qm=q.done?'time':(S.qTm=(S.qTm=='int'||(!cutN&&S.qTm=='cut')?'time':S.qTm)||'time'),QVM=Math.max(0,...Object.values(s.vt||{})),qa=tAutoOn(),cutT=cutN?rows[cutN-1].t:null,qsw=Date.now()-(S.qSwap||0)<450?' sw':'';
   const qv=(r,i)=>{if(!isFinite(r.t))return '—';
+    if(qm=='spd'){const v=(s.vt||{})[r.id??r.d.id];return v?`<span class="${v>=QVM?'vtp':''}">${v.toFixed(1)}</span> <small class="qg">km/h</small>`:'—';}
     if(qm=='int')return i==0?'<small class="qg">POLE</small> '+fmt(r.t*K):`+${((r.t-rows[i-1].t)*K).toFixed(3)}`;
     if(qm=='cut'){if(!isFinite(cutT))return fmt(r.t*K);const d=(r.t-cutT)*K;return i<cutN?`<span class="qsafe">${i==cutN-1?'커트라인':(d.toFixed(3))}</span>`:`<span class="qout">+${d.toFixed(3)}</span>`;}
     return `${fmt(r.t*K)}${i>0?` <small class="qg">+${((r.t-pole)*K).toFixed(3)}</small>`:''}`;};
   const QT=`<div class="tower" style="margin-bottom:12px"><div class="th"><span class="lg">F1</span><span>${q.done?'예선 종료':`Q${k+1} ${clk(s.clock)}`}</span><span>${s.over&&!q.done?'🏁':''}</span></div>
-   ${q.done||!cutN?'':`<div class="tm" id="qTm"><button data-m="auto" class="ta" aria-pressed="${qa}" title="표시 내용 자동 전환">🔄</button>${[['time','기록'],['cut','탈락선']].map(([m,n])=>`<button data-m="${m}" aria-pressed="${qm==m}">${n}${qa&&qm==m?`<i class="tprog" style="animation-duration:${qDur(m)}ms;animation-delay:-${qel}ms"></i>`:''}</button>`).join('')}</div>`}
+   ${q.done?'':`<div class="tm" id="qTm"><button data-m="auto" class="ta" aria-pressed="${qa}" title="표시 내용 자동 전환">🔄</button>${(cutN?[['time','기록'],['cut','탈락선'],['spd','속도']]:[['time','기록'],['spd','속도']]).map(([m,n])=>`<button data-m="${m}" aria-pressed="${qm==m}">${n}${qa&&qm==m?`<i class="tprog" style="animation-duration:${qDur(m)}ms;animation-delay:-${qel}ms"></i>`:''}</button>`).join('')}</div>`}
    <div class="tbody${qsw}">${rows.map((r,i)=>`${cutN&&i==cutN?'<div class="ez">ELIMINATION ZONE · 탈락권</div>':''}<div class="r ${r.isP?'me':''} ${cutN&&i==cutN?'cut':''} ${cutN&&i>=cutN?'gone':''}" data-drv="${r.id??r.d.id}"><span class="p">${i+1}</span><span class="bar" style="background:${TEAMS[r.d.team].col}"></span><span class="cd">${code(r.d.name)}</span><span class="x">${ast(r)}</span><span class="v">${qv(r,i)}</span></div>`).join('')}</div></div>
    <p class="sm mute" style="margin:0 0 10px">P = 피트에 있음 · OUT LAP = 아웃랩 · PUSH = 어택 랩 중 · IN = 인랩 · 🏁 = 세션 종료 후 기록 확정${cutN?' · 빨간 점선 아래는 탈락권':''}</p>`;
-  {const qe=$('#qRes'),qo=flipSnap(qe);qe.innerHTML=QT;flipPlay(qe,qo);}{const qt=$('#qTm');if(qt)qt.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m=='auto')tAutoSet(!tAutoOn());else{S.qTm=b.dataset.m;tAutoSet(false);}S.qCyc=Date.now();renderQ();};}$('#qDetail').innerHTML=`<details class="lbx" open><summary>상세 표 (팀·기록)</summary><div class="scroll"><table class="t"><tr><th>#</th><th>드라이버</th><th class="hide-s">팀</th><th>기록</th><th>차이</th></tr>
-   ${rows.map((r,i)=>`<tr class="${r.isP?'me':''} ${!q.done&&s.flash[r.id]!=null&&s.flash[r.id]-s.clock<=30?'flash':''} ${cutN&&i==cutN-1?'cutl':''} ${cutN&&i>=cutN?'out':''}"><td class="num">${i+1}</td><td><span class="dl" data-drv="${r.d.id}"><span class="cbar" style="background:${TEAMS[r.d.team].col}"></span>${esc(r.d.full)}</span> <span class="sm" style="color:var(--red)">${st(r)}</span></td><td class="hide-s mute">${TEAMS[r.d.team].n}</td><td class="num">${isFinite(r.t)?fmt(r.t*K):'—'}</td><td class="num mute">${i&&isFinite(r.t)&&isFinite(pole)?'+'+((r.t-pole)*K).toFixed(3):''}</td></tr>`).join('')}</table></div></details>`;
+  {const qe=$('#qRes'),qo=flipSnap(qe);qe.innerHTML=QT;flipPlay(qe,qo);}{const qt=$('#qTm');if(qt)qt.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m=='auto')tAutoSet(!tAutoOn());else{S.qTm=b.dataset.m;tAutoSet(false);}S.qCyc=Date.now();renderQ();};}const QV=(q.done?S.q.vt:s.vt)||{},QVX=Math.max(0,...Object.values(QV));$('#qDetail').innerHTML=`<details class="lbx" open><summary>상세 표 (팀·기록)</summary><div class="scroll"><table class="t"><tr><th>#</th><th>드라이버</th><th class="hide-s">팀</th><th>기록</th><th>차이</th><th title="스피드 트랩 최고 속도">최고속도</th></tr>
+   ${rows.map((r,i)=>`<tr class="${r.isP?'me':''} ${!q.done&&s.flash[r.id]!=null&&s.flash[r.id]-s.clock<=30?'flash':''} ${cutN&&i==cutN-1?'cutl':''} ${cutN&&i>=cutN?'out':''}"><td class="num">${i+1}</td><td><span class="dl" data-drv="${r.d.id}"><span class="cbar" style="background:${TEAMS[r.d.team].col}"></span>${esc(r.d.full)}</span> <span class="sm" style="color:var(--red)">${st(r)}</span></td><td class="hide-s mute">${TEAMS[r.d.team].n}</td><td class="num">${isFinite(r.t)?fmt(r.t*K):'—'}</td><td class="num mute">${i&&isFinite(r.t)&&isFinite(pole)?'+'+((r.t-pole)*K).toFixed(3):''}</td><td class="num${(QV[r.id??r.d.id]||0)>=QVX&&QVX>0?' vtp':''}">${fVt(QV[r.id??r.d.id])}</td></tr>`).join('')}</table></div></details>`;
 }
 $('#qPlay').onclick=()=>{actx();if(S.q.done){tab('plan');return;}const s=S.q.ses[S.q.k];if(s.over){qStop();qClose();renderQ();return;}S.qT?qStop():qGo();renderQ();};
 $('#qSpdB').onclick=()=>{const i=QSPD.indexOf(S.qMult||8);S.qMult=QSPD[(i+1)%QSPD.length];$('#qSpdB').textContent=S.qMult+'×';};
@@ -3461,6 +3495,7 @@ function renderTower(){
     if(S.tMode=='int')v=i==0?(fin?'🏁 우승':'선두'):(gl>lapT?'+'+Math.floor(gl/lapT)+' LAP':'+'+(iv*K).toFixed(3));
     else if(S.tMode=='gap')v=i==0?(fin?fmt(c.cum*K):'LAP '+lapNow):(gl>lapT?'+'+Math.floor(gl/lapT)+' LAP':'+'+(gl*K).toFixed(3));
     else if(S.tMode=='tyre')v=`${tchip(c.comp)} <span style="opacity:.8">${c.age}랩${c.team==S.d.team?' · '+Math.round(c.wear)+'%':''}</span>`;
+    else if(S.tMode=='spd')v=c.vLap?`<span class="${R.vt&&c.vTop>=R.vt.v?'vtp':''}">${c.vLap.toFixed(1)}</span> <small style="opacity:.7">km/h</small>`:'—';
     else if(S.tMode=='pit')v=`<span style="opacity:.85">${c.stops}회</span> ${(c.used||[c.comp]).map(x=>tchip(x)).join('')}`;
     else v=c.last?fmt(c.last*K):'—';
     let st='';
@@ -3475,7 +3510,7 @@ function renderTower(){
   if(!S.tCyc)S.tCyc=Date.now();const sw=Date.now()-(S.tSwap||0)<450?' sw':'',auto=tAutoOn(),tel=Math.min(tDur(S.tMode),Date.now()-S.tCyc);
   const twEl=$('#tower'),twOld=flipSnap(twEl);
   twEl.innerHTML=`<div class="th"><span class="lg">F1</span><span>LAP ${lapNow}/${t.laps}</span><span>${R.awaitRed?'🟥':R.sc?'SC':R.vsc?'VSC':R.lvl?'🌧':'🟢'}</span></div>
-   <div class="tm" id="tMode"><button data-m="auto" class="ta" aria-pressed="${auto}" title="실제 중계처럼 표시 내용을 자동으로 바꿔요">🔄</button>${[['int','간격'],['gap','선두'],['tyre','타이어'],['pit','피트'],['last','랩']].map(([k,n])=>`<button data-m="${k}" aria-pressed="${S.tMode==k}">${n}${auto&&S.tMode==k?`<i class="tprog" style="animation-duration:${tDur(k)}ms;animation-delay:-${tel}ms"></i>`:''}</button>`).join('')}</div>
+   <div class="tm" id="tMode"><button data-m="auto" class="ta" aria-pressed="${auto}" title="실제 중계처럼 표시 내용을 자동으로 바꿔요">🔄</button>${[['int','간격'],['gap','선두'],['tyre','타이어'],['pit','피트'],['spd','속도'],['last','랩']].map(([k,n])=>`<button data-m="${k}" aria-pressed="${S.tMode==k}">${n}${auto&&S.tMode==k?`<i class="tprog" style="animation-duration:${tDur(k)}ms;animation-delay:-${tel}ms"></i>`:''}</button>`).join('')}</div>
    <div class="tbody${sw}">${ord.map(row).join('')}</div>${dnf.map(c=>`<div class="r gone"><span class="p">—</span><span class="bar" style="background:${TEAMS[c.team].col}"></span><span class="cd">${code(c.name)}</span><span class="x"></span><span class="v">OUT</span></div>`).join('')}`;
   flipPlay(twEl,twOld);clearTimeout(S.sgT);S.sgT=setTimeout(syncMyGaps,0);
   $('#tMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m=='auto')tAutoSet(!tAutoOn());else{S.tMode=b.dataset.m;tAutoSet(false);}S.tCyc=Date.now();renderTower();};
@@ -3490,12 +3525,12 @@ function flipPlay(el,old){if(!el||!el.offsetParent)return;const rows=[...el.quer
 // 타이밍 타워 자동 순환 (실제 중계처럼 인터벌 → 선두 → 타이어 → 피트)
 const T_CYC=7000,T_MAIN=15000,T_SUB=6000;
 const tDur=m=>m=='int'?T_MAIN:T_SUB,qDur=m=>m=='time'?T_MAIN:T_SUB;
-const R_CY=['int','gap','int','tyre','int','pit'];
+const R_CY=['int','gap','int','tyre','int','pit','int','spd'];
 function tAutoOn(){try{return localStorage.getItem('pitwall-tauto')!=='0';}catch(e){return true;}}
 function tAutoSet(v){try{localStorage.setItem('pitwall-tauto',v?'1':'0');}catch(e){}}
 setInterval(()=>{if(!S||document.hidden||!tAutoOn())return;const now=Date.now();
   if(S.R&&!S.R.done&&!S.dec&&$('#tower')&&$('#tower').offsetParent&&now-(S.tCyc||0)>=tDur(S.tMode)-200){if(R_CY[S.tIdx||0]!=S.tMode)S.tIdx=R_CY.indexOf(S.tMode);S.tIdx=(Math.max(0,S.tIdx||0)+1)%R_CY.length;S.tMode=R_CY[S.tIdx];S.tSwap=S.tCyc=now;renderTower();}
-  if(S.q&&!S.q.done&&$('#qRes')&&$('#qRes').offsetParent&&now-(S.qCyc||0)>=qDur(S.qTm||'time')-200){if(S.q.k>=2)return;const cy=['time','cut'];if(cy[S.qIdx||0]!=(S.qTm||'time'))S.qIdx=Math.max(0,cy.indexOf(S.qTm||'time'));S.qIdx=((S.qIdx||0)+1)%cy.length;S.qTm=cy[S.qIdx];S.qSwap=S.qCyc=now;renderQ();}
+  if(S.q&&!S.q.done&&$('#qRes')&&$('#qRes').offsetParent&&now-(S.qCyc||0)>=qDur(S.qTm||'time')-200){const cy=S.q.k>=2?['time','time','spd']:['time','cut','time','spd'];if(cy[S.qIdx||0]!=(S.qTm||'time'))S.qIdx=Math.max(0,cy.indexOf(S.qTm||'time'));S.qIdx=((S.qIdx||0)+1)%cy.length;S.qTm=cy[S.qIdx];S.qSwap=S.qCyc=now;renderQ();}
 },1000);
 function secCls(c,k,v){const R=S.R;if(v==null)return '';if(v<=R.bestS[k]+1e-9)return 'p';if(v<=c.bestS[k]+1e-9)return 'g';return 'y';}
 function renderRace(){
@@ -3550,6 +3585,7 @@ function renderRace(){
    <div class="stat"><div><span class="sm mute" id="nAh">앞차${ahead?' · '+esc(ahead.name):''}</span><b class="num" id="gAh">${ahead?'-'+((me.cum-ahead.cum)*K).toFixed(2):'선두'}</b></div><div><span class="sm mute" id="nBh">뒤차${behind?' · '+esc(behind.name):''}</span><b class="num" id="gBh">${behind?'+'+((behind.cum-me.cum)*K).toFixed(2):'—'}</b></div></div>
    <div class="secs">${show.map((v,k)=>`<div class="${v!=null&&lapNow>0?secCls(me,k,v):''}"><span class="sm mute">S${k+1}</span><b class="num">${v!=null&&lapNow>0?(v*K).toFixed(3):'—'}</b></div>`).join('')}</div>
    <p class="sm" style="margin:0">지난 랩 <b class="num">${me.last?fmt(me.last*K):'—'}</b> · 내 베스트 <b class="num">${fmt(me.best*K)}</b> · 패스티스트 <b class="num">${fmt(R.fl.t*K)}</b></p>
+   <p class="sm" style="margin:2px 0 0">최고속도<span class="mute">(km/h)</span> 이번 랩 <b class="num">${fVt(me.vLap)}</b> · 내 최고 <b class="num">${fVt(me.vTop)}</b> · 전체 최고 <b class="num vtp">${R.vt?R.vt.v.toFixed(1)+' '+esc(R.vt.n):'—'}</b></p>
    ${me.tlw||me.pen?`<p class="sm" style="margin:8px 0 0;color:#e0662b">${me.tlw?`트랙 리밋 경고 <b>${me.tlw}</b>${me.tlw>=3?' (흑백기)':''}`:''}${me.tlw&&me.pen?' · ':''}${me.pen>me.served?`페널티 <b>+${me.pen-me.served}초</b> — 다음 피트에서 이행, 안 들어오면 기록에 추가`:me.pen?`페널티 ${me.pen}초 이행 완료`:''}${me.wingDmg?' · 프런트 윙 손상':''}</p>`:''}
    <p class="sm" style="margin:12px 0 0">${TIRES[me.comp].n} ${me.age}랩째 · 마모 <b class="num">${me.wear.toFixed(0)}%</b> · 절벽까지 약 <b>${life.toFixed(0)}랩</b> · 남은 ${remain}랩</p>
    <div class="wear"><span style="width:${Math.min(100,me.wear)}%;background:${wc}"></span></div>
@@ -3614,12 +3650,12 @@ function renderEnd(){
   const head=mr.dsq?'실격 — 타이어 규정 위반':mi==0?'우승!':mi<3?`포디움 P${mi+1}`:`P${mi+1} 완주`;
   $('#rEnd').innerHTML=`<div class="grid2"><div class="card"><h2>체커기</h2><div class="lapbig">${head}</div>
     <p>${mr.pts}점 획득 · 피트 ${mr.c.stops}회 · ${mr.c.stints.map(s=>TIRES[s.c].n).join(' → ')}</p>
-    <p class="sm mute">패스티스트 랩: ${esc(R.fl.n)} ${fmt(R.fl.t*K)} (L${R.fl.lap})${S.me.ovUse||S.me.ovDef?` · 우리 ⚡ 오버테이크 모드 ${S.me.ovUse||0}회 사용, ${S.me.ovWin||0}회 성공${S.me.ovDef?` · 🛡 배터리 방어 ${S.me.ovDef}회`:''}`:''}</p>${castEnd}
+    <p class="sm mute">패스티스트 랩: ${esc(R.fl.n)} ${fmt(R.fl.t*K)} (L${R.fl.lap})${R.vt?` · 스피드 트랩 최고: ${esc(R.vt.n)} ${R.vt.v.toFixed(1)}km/h (L${R.vt.lap})`:''}${S.me.ovUse||S.me.ovDef?` · 우리 ⚡ 오버테이크 모드 ${S.me.ovUse||0}회 사용, ${S.me.ovWin||0}회 성공${S.me.ovDef?` · 🛡 배터리 방어 ${S.me.ovDef}회`:''}`:''}</p>${castEnd}
     ${R.endTalk?`<div class="caster talkEnd"><b class="h">📻 레이스 후 무전</b><p><b>${esc(S.d.name)}</b>: "${R.endTalk.drv}"</p><p><b><span class="dl" data-tp="${S.d.team}">감독 ${esc(TEAMS[S.d.team].tp.n)}</span></b>: "${R.endTalk.tp}"</p>${R.endTalk.tm&&R.tm?`<p><b>팀메이트 ${esc(R.tm.name)}</b>: "${R.endTalk.tm}"</p>`:''}</div>`:''}
     ${S.relEnd?`<div class="card" style="background:var(--pan2);margin:10px 0;padding:12px"><b>🤝 팀메이트 ${esc(R.tm.name)}와의 관계</b>${relHtml(S.relEnd.after)}${S.relEnd.log.length?`<ul class="sm" style="margin:0;padding-left:18px">${S.relEnd.log.map(x=>`<li>${relFmt(x.d)} · ${esc(x.why)}</li>`).join('')}</ul>`:'<p class="sm mute" style="margin:0">이번 레이스에서는 변화가 없었어요.</p>'}</div>`:''}
     <div class="row">${S.career?'<button class="pri" id="toHub">시즌 허브로 →</button>':'<button class="pri" id="again">같은 그랑프리 다시</button><button id="other">다른 그랑프리</button>'}</div></div>
-   <div><div class="card"><h2>최종 결과</h2><div class="scroll"><table class="t"><tr><th>#</th><th>드라이버</th><th>기록</th><th>전략</th><th>점수</th></tr>
-   ${res.map((r,k)=>`<tr class="${r.c.isP?'me':''}"><td class="num">${r.dnf?'—':r.dsq?'DSQ':k+1}</td><td><span class="dl" data-drv="${r.c.id}"><span class="cbar" style="background:${TEAMS[r.c.team].col}"></span>${esc(r.c.name)}</span></td><td class="num">${r.dnf?'리타이어':r.dsq?'실격':k==0?fmt(win.cum*K):'+'+((r.c.cum-win.cum)*K).toFixed(3)}${r.c.pens&&r.c.pens.length?` <span class="sm" style="color:#e0662b" title="${r.c.pens.map(p=>p.why+' '+p.x+'초').join(', ')}">⚖️+${r.c.pens.reduce((a,p)=>a+p.x,0)}s</span>`:''}</td><td>${r.c.stints.map(s=>chip(s.c)).join(' ')}</td><td class="num">${r.pts||''}</td></tr>`).join('')}</table></div></div>
+   <div><div class="card"><h2>최종 결과</h2><div class="scroll"><table class="t"><tr><th>#</th><th>드라이버</th><th>기록</th><th>전략</th><th title="스피드 트랩 최고 속도">최고속도</th><th>점수</th></tr>
+   ${res.map((r,k)=>`<tr class="${r.c.isP?'me':''}"><td class="num">${r.dnf?'—':r.dsq?'DSQ':k+1}</td><td><span class="dl" data-drv="${r.c.id}"><span class="cbar" style="background:${TEAMS[r.c.team].col}"></span>${esc(r.c.name)}</span></td><td class="num">${r.dnf?'리타이어':r.dsq?'실격':k==0?fmt(win.cum*K):'+'+((r.c.cum-win.cum)*K).toFixed(3)}${r.c.pens&&r.c.pens.length?` <span class="sm" style="color:#e0662b" title="${r.c.pens.map(p=>p.why+' '+p.x+'초').join(', ')}">⚖️+${r.c.pens.reduce((a,p)=>a+p.x,0)}s</span>`:''}</td><td>${r.c.stints.map(s=>chip(s.c)).join(' ')}</td><td class="num${R.vt&&r.c.vTop>=R.vt.v?' vtp':''}">${fVt(r.c.vTop)}</td><td class="num">${r.pts||''}</td></tr>`).join('')}</table></div></div>
    <div class="card" id="dataCard2" style="margin-top:16px"></div></div></div>`;
   S.dTarget='#dataCard2';renderData();
   if(S.career)$('#toHub').onclick=()=>$('#homeBtn').click();
