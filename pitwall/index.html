@@ -67,7 +67,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .top button{background:transparent;border-color:#3a3f47;color:#f2f1ec}
 </style>
 <header class="top"><div class="wrap">
-  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.1</span></div><div class="sp"></div>
+  <div class="logo">PIT<i>WALL</i> 매니저 <span style="font:600 12px/1 system-ui;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:2px 6px;vertical-align:middle">v1.9.2</span></div><div class="sp"></div>
   <button class="fsB" aria-label="전체화면" title="전체화면" style="margin-left:auto;margin-right:8px">⛶ 전체화면</button><button id="homeBtn" hidden>← 그랑프리 목록</button>
 </div></header>
 
@@ -2591,13 +2591,13 @@ function renderQ(){
       if(c<=a.at+lp+OUTL&&c>a.at+lp)return '<span class="st out">OUT LAP</span>';
       if(c<=a.at&&c>a.at-INL&&a.done)return '<span class="st pit">IN</span>';}
     return '<span class="st pit">P</span>';};
-  if(!S.qCyc)S.qCyc=Date.now();const qel=Math.min(qDur(S.qTm||'time'),Date.now()-S.qCyc);const qm=q.done?'time':(S.qTm=S.qTm||'time')=='cut'&&!cutN?'time':S.qTm,qa=tAutoOn(),cutT=cutN?rows[cutN-1].t:null,qsw=Date.now()-(S.qSwap||0)<450?' sw':'';
+  if(!S.qCyc)S.qCyc=Date.now();const qel=Math.min(qDur(S.qTm||'time'),Date.now()-S.qCyc);const qm=q.done||!cutN?'time':(S.qTm=(S.qTm=='int'?'time':S.qTm)||'time'),qa=tAutoOn(),cutT=cutN?rows[cutN-1].t:null,qsw=Date.now()-(S.qSwap||0)<450?' sw':'';
   const qv=(r,i)=>{if(!isFinite(r.t))return '—';
     if(qm=='int')return i==0?'<small class="qg">POLE</small> '+fmt(r.t*K):`+${((r.t-rows[i-1].t)*K).toFixed(3)}`;
     if(qm=='cut'){if(!isFinite(cutT))return fmt(r.t*K);const d=(r.t-cutT)*K;return i<cutN?`<span class="qsafe">${i==cutN-1?'커트라인':(d.toFixed(3))}</span>`:`<span class="qout">+${d.toFixed(3)}</span>`;}
     return `${fmt(r.t*K)}${i>0?` <small class="qg">+${((r.t-pole)*K).toFixed(3)}</small>`:''}`;};
   const QT=`<div class="tower" style="margin-bottom:12px"><div class="th"><span class="lg">F1</span><span>${q.done?'예선 종료':`Q${k+1} ${clk(s.clock)}`}</span><span>${s.over&&!q.done?'🏁':''}</span></div>
-   ${q.done?'':`<div class="tm" id="qTm"><button data-m="auto" class="ta" aria-pressed="${qa}" title="표시 내용 자동 전환">🔄</button>${[['time','기록'],['int','앞차'],...(cutN?[['cut','탈락선']]:[])].map(([m,n])=>`<button data-m="${m}" aria-pressed="${qm==m}">${n}${qa&&qm==m?`<i class="tprog" style="animation-duration:${qDur(m)}ms;animation-delay:-${qel}ms"></i>`:''}</button>`).join('')}</div>`}
+   ${q.done||!cutN?'':`<div class="tm" id="qTm"><button data-m="auto" class="ta" aria-pressed="${qa}" title="표시 내용 자동 전환">🔄</button>${[['time','기록'],['cut','탈락선']].map(([m,n])=>`<button data-m="${m}" aria-pressed="${qm==m}">${n}${qa&&qm==m?`<i class="tprog" style="animation-duration:${qDur(m)}ms;animation-delay:-${qel}ms"></i>`:''}</button>`).join('')}</div>`}
    <div class="tbody${qsw}">${rows.map((r,i)=>`${cutN&&i==cutN?'<div class="ez">ELIMINATION ZONE · 탈락권</div>':''}<div class="r ${r.isP?'me':''} ${cutN&&i==cutN?'cut':''} ${cutN&&i>=cutN?'gone':''}" data-drv="${r.id??r.d.id}"><span class="p">${i+1}</span><span class="bar" style="background:${TEAMS[r.d.team].col}"></span><span class="cd">${code(r.d.name)}</span><span class="x">${ast(r)}</span><span class="v">${qv(r,i)}</span></div>`).join('')}</div></div>
    <p class="sm mute" style="margin:0 0 10px">P = 피트에 있음 · OUT LAP = 아웃랩 · PUSH = 어택 랩 중 · IN = 인랩 · 🏁 = 세션 종료 후 기록 확정${cutN?' · 빨간 점선 아래는 탈락권':''}</p>`;
   {const qe=$('#qRes'),qo=flipSnap(qe);qe.innerHTML=QT;flipPlay(qe,qo);}{const qt=$('#qTm');if(qt)qt.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m=='auto')tAutoSet(!tAutoOn());else{S.qTm=b.dataset.m;tAutoSet(false);}S.qCyc=Date.now();renderQ();};}$('#qDetail').innerHTML=`<details class="lbx" open><summary>상세 표 (팀·기록)</summary><div class="scroll"><table class="t"><tr><th>#</th><th>드라이버</th><th class="hide-s">팀</th><th>기록</th><th>차이</th></tr>
@@ -3461,7 +3461,7 @@ function tAutoOn(){try{return localStorage.getItem('pitwall-tauto')!=='0';}catch
 function tAutoSet(v){try{localStorage.setItem('pitwall-tauto',v?'1':'0');}catch(e){}}
 setInterval(()=>{if(!S||document.hidden||!tAutoOn())return;const now=Date.now();
   if(S.R&&!S.R.done&&!S.dec&&$('#tower')&&$('#tower').offsetParent&&now-(S.tCyc||0)>=tDur(S.tMode)-200){if(R_CY[S.tIdx||0]!=S.tMode)S.tIdx=R_CY.indexOf(S.tMode);S.tIdx=(Math.max(0,S.tIdx||0)+1)%R_CY.length;S.tMode=R_CY[S.tIdx];S.tSwap=S.tCyc=now;renderTower();}
-  if(S.q&&!S.q.done&&$('#qRes')&&$('#qRes').offsetParent&&now-(S.qCyc||0)>=qDur(S.qTm||'time')-200){const cy=S.q.k<2?['time','int','time','cut']:['time','int'];if(cy[S.qIdx||0]!=(S.qTm||'time'))S.qIdx=Math.max(0,cy.indexOf(S.qTm||'time'));S.qIdx=((S.qIdx||0)+1)%cy.length;S.qTm=cy[S.qIdx];S.qSwap=S.qCyc=now;renderQ();}
+  if(S.q&&!S.q.done&&$('#qRes')&&$('#qRes').offsetParent&&now-(S.qCyc||0)>=qDur(S.qTm||'time')-200){if(S.q.k>=2)return;const cy=['time','cut'];if(cy[S.qIdx||0]!=(S.qTm||'time'))S.qIdx=Math.max(0,cy.indexOf(S.qTm||'time'));S.qIdx=((S.qIdx||0)+1)%cy.length;S.qTm=cy[S.qIdx];S.qSwap=S.qCyc=now;renderQ();}
 },1000);
 function secCls(c,k,v){const R=S.R;if(v==null)return '';if(v<=R.bestS[k]+1e-9)return 'p';if(v<=c.bestS[k]+1e-9)return 'g';return 'y';}
 function renderRace(){
